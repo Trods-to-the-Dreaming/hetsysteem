@@ -23,6 +23,20 @@ const cooperativeNameSchema = z
 //===============================================================================================//
 
 export const manageCooperativeSchema = z.strictObject({
+	leaveAction: z.boolean(),
+	joinAction: z.strictObject({ 
+			cooperativeId: z.coerce.number().int().nullable() 
+		}).nullable(),
+	foundAction: z.strictObject({
+			cooperativeId: z.coerce.number().int(),
+			isOpen: z.boolean(),
+			maxMembers: z.coerce.number().int()
+		}).nullable(),
+	inviteActions: z.array(
+			z.strictObject({
+				inviteeId: z.coerce.number().int()
+			})
+		)
 });
 //-----------------------------------------------------------------------------------------------//
 export const reserveCooperativeNameSchema = z.strictObject({

@@ -260,6 +260,7 @@ function cacheElements() {
 	elements = {
 		leaveSection: document.getElementById('leave-section'),
 		leaveAction: document.getElementById('leave-action-input'),
+		cooperativeName: document.getElementById('cooperative-name-span'),
 		openJoinWindow: document.getElementById('open-join-modal-button'),
 		method: document.getElementById('method-select'),
 		joinNameField: document.getElementById('join-name-div'),
@@ -312,8 +313,7 @@ function addEventListeners() {
 }
 //-----------------------------------------------------------------------------------------------//
 function initializeControls() {
-	elements.leaveAction.checked = actions.leaveAction;
-	elements.freeSlots.value = cooperative?.freeSlots ?? '';
+	elements.cooperativeName.value = cooperative?.name ?? '';
 }
 //===============================================================================================//
 function handleLeaveActionChange() {
@@ -410,6 +410,8 @@ async function handleInvite(event) {
 }
 //===============================================================================================//
 function renderLeaveAction() {
+	elements.leaveAction.checked = actions.leaveAction;
+	
 	elements.leaveAction.disabled = 
 		Boolean(actions.joinAction) ||
 		Boolean(actions.foundAction) ||
@@ -530,48 +532,50 @@ function renderFoundAction() {
 }
 //-----------------------------------------------------------------------------------------------//
 function renderInviteActions() {
+	const freeSlots = (cooperative?.freeSlots ?? 0) - actions.inviteActions.length;
+	
+	elements.freeSlots.value = freeSlots;
 	elements.inviteActions.innerHTML = '';
 	
-	if (actions.inviteActions) {
-		actions.inviteActions.forEach((ia, index) => {
-			const li = document.createElement('li');
-			li.className = 'list-item-justify';
+	actions.inviteActions.forEach((ia, index) => {
+		const li = document.createElement('li');
+		li.className = 'list-item-justify';
+		
+		li.dataset.inviteeId = ia.inviteeId;
+		
+		const small = document.createElement('small');
+		small.textContent = `(${ia.inviteeUsername})`;
+		
+		const span = document.createElement('span');
+		span.textContent = `${ia.inviteeFirstName} ${ia.inviteeLastName}`;
+		
+		const button = document.createElement('button');
+		button.type = 'button';
+		button.classList.add('btn-close');
+		button.disabled = turn.phase.disabled;
+		
+		button.addEventListener('click', () => {
+			if (button.disabled)
+				return;
 			
-			li.dataset.inviteeId = ia.inviteeId;
-			
-			const small = document.createElement('small');
-			small.textContent = `(${ia.inviteeUsername})`;
-			
-			const span = document.createElement('span');
-			span.textContent = `${ia.inviteeFirstName} ${ia.inviteeLastName}`;
-			
-			const button = document.createElement('button');
-			button.type = 'button';
-			button.classList.add('btn-close');
-			button.disabled = turn.phase.disabled;
-			
-			button.addEventListener('click', () => {
-				if (button.disabled)
-					return;
-				
-				actions.inviteActions.splice(index, 1);
-				turn.phase.updateUI();
-			});
-			
-			span.appendChild(small);
-			li.appendChild(span);
-			li.appendChild(button);
-			elements.inviteActions.appendChild(li);
+			actions.inviteActions.splice(index, 1);
+			turn.phase.updateUI();
 		});
-	}
+		
+		span.appendChild(small);
+		li.appendChild(span);
+		li.appendChild(button);
+		elements.inviteActions.appendChild(li);
+	});
 	
 	elements.inviteActions.classList.toggle(
         'd-none',
-        !Boolean(actions.inviteActions)
+        actions.inviteActions.length === 0
     );
 	
 	elements.openInviteWindow.disabled = 
 		Boolean(actions.leaveAction) ||
+		freeSlots <= 0 ||
 		turn.phase.disabled;
 	
 	elements.inviteSection.classList.toggle(

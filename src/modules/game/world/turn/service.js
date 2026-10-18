@@ -306,7 +306,7 @@ async function loadNormalTurn({ character,
 			selfEmploymentContracts,
 			tenantAgreements,
 			landlordAgreements,
-			cooperative
+			cooperative: cooperative ?? null
 		},
 		phaseActions: {
 			manageBuildingsActions,
@@ -339,11 +339,13 @@ async function loadBirthTurn({ character,
 	const [
 		jobs,
 		recreations,
+		cooperative,
 		createCharacterActions,
 		manageCooperativeActions
 	] = await Promise.all([
 		listJobs(),
 		listRecreations(),
+		findCooperative({ characterId, trx }),
 		loadCreateCharacterActions({ characterId, trx }),
 		loadManageCooperativeActions({ characterId, trx })
 	]);
@@ -355,7 +357,8 @@ async function loadBirthTurn({ character,
 		},
 		character: {
 			firstName: character?.firstName ?? null,
-			lastName: character?.lastName ?? null
+			lastName: character?.lastName ?? null,
+			cooperative: cooperative ?? null
 		},
 		phaseActions: {
 			createCharacterActions,

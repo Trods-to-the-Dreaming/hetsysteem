@@ -223,9 +223,20 @@ export function findCooperative({ characterId,
 								  trx = knex }) {
 	return trx('cooperative_members as cm')
 		.select({
-			cooperativeId: 'c.id',
-			cooperativeName: 'c.name'
+			id: 'c.id',
+			name: 'c.name',
+			maxMembers: 'c.max_members'
 		})
+		.select(
+			trx.raw(`
+				c.max_members - (
+					SELECT COUNT(*)
+					FROM cooperative_members AS cm2
+					WHERE cm2.cooperative_id = c.id
+				) AS ??`,
+				['freeSlots']
+			)
+		)
 		.innerJoin('cooperatives as c', 'cm.cooperative_id', 'c.id')
 		.where({ 'cm.character_id': characterId })
 		.first();

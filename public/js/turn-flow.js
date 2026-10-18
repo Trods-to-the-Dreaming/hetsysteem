@@ -182,23 +182,22 @@ turn.phase = {
 	},
 //-----------------------------------------------------------------------------------------------//
 	handleEdit() {
+		const isLastPhase = (this.index === turn.phaseURLs.length - 1);
+		
+		if (isLastPhase) {
+			proceedEdit();
+			return;
+		}
+		
 		const modal = bootstrap.Modal.getOrCreateInstance(this.elements.editWarningDiv);
 		modal.show();
 	},
 //-----------------------------------------------------------------------------------------------//
 	handleProceedEdit() {
-		const modal = bootstrap.Modal.getInstance(this.elements.editWarningDiv);
+		const modal = bootstrap.Modal.getOrCreateInstance(this.elements.editWarningDiv);
 		modal.hide();
 		
-		for (let i = this.index + 1; i < turn.phaseURLs.length; i++) {
-			const key = turn.phaseURLs[i].key;
-			turn.storage.remove(`phaseActions.${key}Actions`);
-		}
-		
-		turn.storage.save('currentPhaseIndex', this.index);
-		turn.currentPhaseIndex = this.index;
-		
-		this.show();
+		proceedEdit();
 	},
 //-----------------------------------------------------------------------------------------------//
 	async handleConfirm() {
@@ -279,14 +278,15 @@ turn.handleSave = async function() {
 	this.phase.save();
 	this.storage.save({ key: 'currentPhaseIndex', value: this.phase.index + 1 });
 	
-	const actions = this.storage.loadNamespace('actions');
+	const phaseActions = this.storage.loadNamespace('phaseActions');
 	
-	alert('actions: ' + JSON.stringify(actions));
+	alert('phaseActions: ' + JSON.stringify(phaseActions));
+	!!! alle namen eruit halen !!!
 	
 	try {
 		const json = await turn.fetchJson({
 			url: '/game/world/turn/save', 
-			body: { actions }
+			body: { phaseActions }
 		});
 		
 		if (json === null)
@@ -347,12 +347,24 @@ turn.showNetworkError = function() {
 }
 //-----------------------------------------------------------------------------------------------//
 turn.handleCloseNetworkError = function() {
-	const modal = bootstrap.Modal.getInstance(this.phase.elements.networkErrorDiv);
+	const modal = bootstrap.Modal.getOrCreateInstance(this.phase.elements.networkErrorDiv);
 	modal.hide();
 }
 
 //===============================================================================================//
 
+function proceedEdit() {
+	for (let i = turn.phase.index + 1; i < turn.phaseURLs.length; i++) {
+		const key = turn.phaseURLs[i].key;
+		turn.storage.remove(`phaseActions.${key}Actions`);
+	}
+	
+	turn.storage.save('currentPhaseIndex', turn.phase.index);
+	turn.currentPhaseIndex = turn.phase.index;
+	
+	turn.phase.show();
+}
+//-----------------------------------------------------------------------------------------------//
 function createButton({ btnClass,
 						btnText = null,
 						type = 'button',
