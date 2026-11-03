@@ -138,14 +138,13 @@ turn.phase = {
 	},
 //-----------------------------------------------------------------------------------------------//
 	populateSelect({ select,
-					 optionName,
-					 items,
-					 textField = null }) {
+					 itemType,
+					 items }) {
 		select.innerHTML = '';
 		
 		const emptyOption = document.createElement('option');
 		emptyOption.value = '';
-		emptyOption.textContent = `— kies een ${optionName} —`;
+		emptyOption.textContent = `— kies een ${itemType} —`;
 		emptyOption.disabled = true;
 		emptyOption.selected = true;
 		emptyOption.hidden = true;
@@ -153,13 +152,8 @@ turn.phase = {
 
 		items.forEach((item) => {
 			const option = document.createElement('option');
-			if (textField !== null) {
-				option.value = item.id;
-				option.textContent = item[textField];
-			} else {
-				option.value = item;
-				option.textContent = item;
-			}
+			option.value = item.id;
+			option.textContent = item.name;
 			select.appendChild(option);
 		});
 	},
@@ -249,6 +243,7 @@ turn.handleLoad = async function() {
 		return;
 	}
 	
+	const type = json.turn.type;
 	const constants = json.turn.constants;
 	const character = json.turn.character;
 	const phaseActions = json.turn.phaseActions;
@@ -256,7 +251,8 @@ turn.handleLoad = async function() {
 	const isSaved = json.turn.isSaved;
 	
 	const currentPhaseIndex = isSaved ? phaseURLs.length : 0;
-
+	
+	this.storage.save({ key: 'type', value: type });
 	this.storage.saveNamespace({ namespace: 'constants', object: constants });
 	this.storage.saveNamespace({ namespace: 'character', object: character });
 	this.storage.saveNamespace({ namespace: 'phaseActions', object: phaseActions });
@@ -280,13 +276,25 @@ turn.handleSave = async function() {
 	
 	const phaseActions = this.storage.loadNamespace('phaseActions');
 	
-	alert('phaseActions: ' + JSON.stringify(phaseActions));
-	!!! alle namen eruit halen !!!
+	const payload = {
+		...phaseActions,
+		manageCooperativeActions: {
+			...phaseActions.manageCooperativeActions,
+			joinAction: stripProperty(
+				phaseActions.manageCooperativeActions.joinAction,
+				'cooperativeName'
+			),
+			foundAction: stripProperty(
+				phaseActions.manageCooperativeActions.foundAction,
+				'cooperativeName'
+			)
+		}
+	};
 	
 	try {
 		const json = await turn.fetchJson({
 			url: '/game/world/turn/save', 
-			body: { phaseActions }
+			body: { phaseActions: payload }
 		});
 		
 		if (json === null)
@@ -438,6 +446,13 @@ function createModalDiv({ titleText,
 	modalDiv.appendChild(dialogDiv);
 
 	return modalDiv;
+}
+//-----------------------------------------------------------------------------------------------//
+function stripProperty(action, property) {
+    if (action === null) return null;
+
+    const { [property]: _, ...rest } = action;
+    return rest;
 }
 
 //===============================================================================================//

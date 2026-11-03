@@ -118,23 +118,23 @@ DROP TABLE resign_actions;
 DROP TABLE construct_actions;
 DROP TABLE demolish_actions;
 DROP TABLE create_character_actions;
-DROP TABLE cooperative_members;
+DROP TABLE memberships;
 DROP TABLE cooperative_states;
 DROP TABLE cooperatives;
 DROP TABLE rental_agreements;
 DROP TABLE self_employment_contracts;
 DROP TABLE employment_contracts;
 DROP TABLE residences;
-DROP TABLE character_construction_sites;
-DROP TABLE character_building_states;
-DROP TABLE character_buildings;
-DROP TABLE character_products;
+DROP TABLE construction_sites;
+DROP TABLE building_states;
+DROP TABLE buildings;
+DROP TABLE products;
 DROP TABLE character_states;
 DROP TABLE characters;
 DROP TABLE world_resources;
-DROP TABLE buildings;
-DROP TABLE recreations;
-DROP TABLE products;
+DROP TABLE building_types;
+DROP TABLE recreation_types;
+DROP TABLE product_types;
 DROP TABLE turns;
 DROP TABLE worlds;
 
@@ -164,7 +164,7 @@ CREATE TABLE worlds (
 	slug VARCHAR(32) NOT NULL UNIQUE,
 	name VARCHAR(32) NOT NULL UNIQUE,
 	max_characters INT UNSIGNED NOT NULL,
-	n_tiles INT UNSIGNED NOT NULL,
+	tiles INT UNSIGNED NOT NULL,
 	current_turn SMALLINT UNSIGNED NOT NULL DEFAULT 1
 );
 
@@ -177,23 +177,23 @@ CREATE TABLE turns (
 	FOREIGN KEY (world_id) REFERENCES worlds(id)
 );
 
-CREATE TABLE products (
+CREATE TABLE product_types (
 	id TINYINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
 	slug VARCHAR(32) NOT NULL UNIQUE,
-	type VARCHAR(32) NOT NULL UNIQUE,
+	name VARCHAR(32) NOT NULL UNIQUE,
 	is_tradeable BOOLEAN NOT NULL,
 	volume TINYINT UNSIGNED NOT NULL DEFAULT 1
 );
 
-CREATE TABLE recreations (
-    product_id TINYINT UNSIGNED PRIMARY KEY,
-    FOREIGN KEY (product_id) REFERENCES products(id)
+CREATE TABLE recreation_types (
+    product_type_id TINYINT UNSIGNED PRIMARY KEY,
+    FOREIGN KEY (product_type_id) REFERENCES product_types(id)
 );
 
-CREATE TABLE buildings (
+CREATE TABLE building_types (
 	id TINYINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
 	slug VARCHAR(32) NOT NULL UNIQUE,
-	type VARCHAR(32) NOT NULL UNIQUE,
+	name VARCHAR(32) NOT NULL UNIQUE,
 	is_constructible BOOLEAN NOT NULL,
 	job VARCHAR(32) NOT NULL UNIQUE,
 	input_id TINYINT UNSIGNED,
@@ -205,19 +205,19 @@ CREATE TABLE buildings (
 	max_working_hours TINYINT UNSIGNED NOT NULL,
 	base_factor DECIMAL(3,2),
 	boost_factor DECIMAL(3,1),
-	FOREIGN KEY (input_id) REFERENCES products(id),
-	FOREIGN KEY (output_id) REFERENCES products(id),
-	FOREIGN KEY (booster_id) REFERENCES products(id),
-	FOREIGN KEY (worn_booster_id) REFERENCES products(id)
+	FOREIGN KEY (input_id) REFERENCES product_types(id),
+	FOREIGN KEY (output_id) REFERENCES product_types(id),
+	FOREIGN KEY (booster_id) REFERENCES product_types(id),
+	FOREIGN KEY (worn_booster_id) REFERENCES product_types(id)
 );
 
 CREATE TABLE world_resources (
 	world_id TINYINT UNSIGNED NOT NULL,
-	product_id TINYINT UNSIGNED NOT NULL,
+	product_type_id TINYINT UNSIGNED NOT NULL,
 	quantity INT UNSIGNED NOT NULL,
-	PRIMARY KEY (world_id, product_id),
+	PRIMARY KEY (world_id, product_type_id),
 	FOREIGN KEY (world_id) REFERENCES worlds(id),
-	FOREIGN KEY (product_id) REFERENCES products(id)
+	FOREIGN KEY (product_type_id) REFERENCES product_types(id)
 );
 
 CREATE TABLE characters (
@@ -251,61 +251,61 @@ CREATE TABLE character_states (
 	happiness SMALLINT UNSIGNED NOT NULL DEFAULT 0,
 	education SMALLINT UNSIGNED NOT NULL DEFAULT 0,
 	balance INT NOT NULL DEFAULT 0,
-	owned_tiles INT UNSIGNED NOT NULL DEFAULT 10,
+	tiles INT UNSIGNED NOT NULL DEFAULT 10,
 	hours_available TINYINT UNSIGNED NOT NULL DEFAULT 13, -- digitaal.scp.nl/eenweekinkaart2/een-week-in-vogelvlucht/
 	food_consumed TINYINT UNSIGNED NOT NULL DEFAULT 0,
 	medical_care_consumed TINYINT UNSIGNED NOT NULL DEFAULT 0,
 	FOREIGN KEY (character_id) REFERENCES characters(id) ON DELETE CASCADE,
-	FOREIGN KEY (job_preference_1_id) REFERENCES buildings(id),
-	FOREIGN KEY (job_preference_2_id) REFERENCES buildings(id),
-	FOREIGN KEY (job_preference_3_id) REFERENCES buildings(id),
-	FOREIGN KEY (recreation_preference_id) REFERENCES recreations(product_id)
+	FOREIGN KEY (job_preference_1_id) REFERENCES building_types(id),
+	FOREIGN KEY (job_preference_2_id) REFERENCES building_types(id),
+	FOREIGN KEY (job_preference_3_id) REFERENCES building_types(id),
+	FOREIGN KEY (recreation_preference_id) REFERENCES recreation_types(product_type_id)
 );
 
-CREATE TABLE character_products (
-	character_id INT UNSIGNED NOT NULL,
-	product_id TINYINT UNSIGNED NOT NULL,
+CREATE TABLE products (
+	owner_id INT UNSIGNED NOT NULL,
+	product_type_id TINYINT UNSIGNED NOT NULL,
 	quantity INT UNSIGNED NOT NULL DEFAULT 0,
-	PRIMARY KEY (character_id, product_id),
-	FOREIGN KEY (character_id) REFERENCES characters(id) ON DELETE CASCADE,
-	FOREIGN KEY (product_id) REFERENCES products(id)
+	PRIMARY KEY (owner_id, product_type_id),
+	FOREIGN KEY (owner_id) REFERENCES character_states(character_id) ON DELETE CASCADE,
+	FOREIGN KEY (product_type_id) REFERENCES product_types(id)
 );
 
-CREATE TABLE character_buildings (
+CREATE TABLE buildings (
 	id INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
-	character_id INT UNSIGNED NOT NULL,
+	owner_id INT UNSIGNED NOT NULL,
 	world_id TINYINT UNSIGNED NOT NULL,
 	name VARCHAR(32) NOT NULL,
-	FOREIGN KEY (character_id) REFERENCES characters(id) ON DELETE CASCADE,
+	FOREIGN KEY (owner_id) REFERENCES character_states(character_id) ON DELETE CASCADE,
 	FOREIGN KEY (world_id) REFERENCES worlds(id)
 );
 
-CREATE UNIQUE INDEX unique_character_building
-ON character_buildings (
+CREATE UNIQUE INDEX unique_building
+ON buildings (
 	world_id,
 	(LOWER(name))
 );
 
-CREATE TABLE character_building_states (
-	character_building_id INT UNSIGNED PRIMARY KEY,
-	building_id TINYINT UNSIGNED NOT NULL,
+CREATE TABLE building_states (
+	building_id INT UNSIGNED PRIMARY KEY,
+	building_type_id TINYINT UNSIGNED NOT NULL,
 	boosted_working_hours SMALLINT UNSIGNED NOT NULL DEFAULT 0,
-	FOREIGN KEY (character_building_id) REFERENCES character_buildings(id) ON DELETE CASCADE,
-	FOREIGN KEY (building_id) REFERENCES buildings(id)
+	FOREIGN KEY (building_id) REFERENCES buildings(id) ON DELETE CASCADE,
+	FOREIGN KEY (building_type_id) REFERENCES building_types(id)
 );
 
-CREATE TABLE character_construction_sites (
-	character_building_id INT UNSIGNED PRIMARY KEY,
-	target_building_id TINYINT UNSIGNED NOT NULL,
+CREATE TABLE construction_sites (
+	building_id INT UNSIGNED PRIMARY KEY,
+	target_building_type_id TINYINT UNSIGNED NOT NULL,
 	bricks_needed TINYINT UNSIGNED NOT NULL,
 	bricks_used TINYINT UNSIGNED NOT NULL DEFAULT 0,
-	FOREIGN KEY (character_building_id) REFERENCES character_buildings(id) ON DELETE CASCADE,
-	FOREIGN KEY (target_building_id) REFERENCES buildings(id)
+	FOREIGN KEY (building_id) REFERENCES building_states(building_id) ON DELETE CASCADE,
+	FOREIGN KEY (target_building_type_id) REFERENCES building_types(id)
 );
 
 CREATE TABLE residences (
-    character_building_id INT UNSIGNED PRIMARY KEY,
-    FOREIGN KEY (character_building_id) REFERENCES character_buildings(id) ON DELETE CASCADE
+    building_id INT UNSIGNED PRIMARY KEY,
+    FOREIGN KEY (building_id) REFERENCES building_states(building_id) ON DELETE CASCADE
 );
 
 CREATE TABLE employment_contracts (
@@ -315,15 +315,15 @@ CREATE TABLE employment_contracts (
 	working_hours TINYINT UNSIGNED NOT NULL,
 	hourly_wage INT UNSIGNED NOT NULL,
 	UNIQUE(employee_id, workplace_id),
-	FOREIGN KEY (employee_id) REFERENCES characters(id) ON DELETE CASCADE,
-	FOREIGN KEY (workplace_id) REFERENCES character_buildings(id) ON DELETE CASCADE
+	FOREIGN KEY (employee_id) REFERENCES character_states(character_id) ON DELETE CASCADE,
+	FOREIGN KEY (workplace_id) REFERENCES building_states(building_id) ON DELETE CASCADE
 );
 
 CREATE TABLE self_employment_contracts (
 	id INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
 	workplace_id INT UNSIGNED NOT NULL,
 	working_hours TINYINT UNSIGNED NOT NULL,
-	FOREIGN KEY (workplace_id) REFERENCES character_buildings(id) ON DELETE CASCADE
+	FOREIGN KEY (workplace_id) REFERENCES building_states(building_id) ON DELETE CASCADE
 );
 
 CREATE TABLE rental_agreements (
@@ -331,16 +331,16 @@ CREATE TABLE rental_agreements (
 	tenant_id INT UNSIGNED NOT NULL,
 	residence_id INT UNSIGNED NOT NULL,
 	daily_rent INT UNSIGNED NOT NULL,
-	FOREIGN KEY (tenant_id) REFERENCES characters(id) ON DELETE CASCADE,
-	FOREIGN KEY (residence_id) REFERENCES residences(character_building_id) ON DELETE CASCADE
+	FOREIGN KEY (tenant_id) REFERENCES character_states(character_id) ON DELETE CASCADE,
+	FOREIGN KEY (residence_id) REFERENCES residences(building_id) ON DELETE CASCADE
 );
 
 CREATE TABLE cooperatives (
 	id INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
-	founder_id INT UNSIGNED, -- becomes NULL when the founder dies
+	founder_id INT UNSIGNED,
 	world_id TINYINT UNSIGNED NOT NULL,
 	name VARCHAR(32) NOT NULL,
-	FOREIGN KEY (founder_id) REFERENCES characters(id) ON DELETE SET NULL,
+	FOREIGN KEY (founder_id) REFERENCES character_states(character_id) ON DELETE SET NULL,
 	FOREIGN KEY (world_id) REFERENCES worlds(id)
 );
 
@@ -353,18 +353,16 @@ ON cooperatives (
 CREATE TABLE cooperative_states (
 	cooperative_id INT UNSIGNED PRIMARY KEY,
 	is_open BOOLEAN NOT NULL,
-    max_members SMALLINT UNSIGNED NOT NULL,
+    capacity SMALLINT UNSIGNED NOT NULL,
 	FOREIGN KEY (cooperative_id) REFERENCES cooperatives(id) ON DELETE CASCADE
 );
 
-CREATE TABLE cooperative_members (
-	character_id INT UNSIGNED PRIMARY KEY,
+CREATE TABLE memberships (
+	member_id INT UNSIGNED PRIMARY KEY,
 	cooperative_id INT UNSIGNED NOT NULL,
-    FOREIGN KEY (character_id) REFERENCES characters(id) ON DELETE CASCADE,
-    FOREIGN KEY (cooperative_id) REFERENCES cooperatives(id) ON DELETE CASCADE
+    FOREIGN KEY (member_id) REFERENCES character_states(character_id) ON DELETE CASCADE,
+    FOREIGN KEY (cooperative_id) REFERENCES cooperative_states(cooperative_id) ON DELETE CASCADE
 );
-
-
 
 CREATE TABLE create_character_actions (
 	character_id INT UNSIGNED PRIMARY KEY,
@@ -373,22 +371,22 @@ CREATE TABLE create_character_actions (
 	job_preference_3_id TINYINT UNSIGNED NOT NULL,
 	recreation_preference_id TINYINT UNSIGNED NOT NULL,
 	FOREIGN KEY (character_id) REFERENCES characters(id) ON DELETE CASCADE,
-	FOREIGN KEY (job_preference_1_id) REFERENCES buildings(id),
-	FOREIGN KEY (job_preference_2_id) REFERENCES buildings(id),
-	FOREIGN KEY (job_preference_3_id) REFERENCES buildings(id),
-	FOREIGN KEY (recreation_preference_id) REFERENCES recreations(product_id)
+	FOREIGN KEY (job_preference_1_id) REFERENCES building_types(id),
+	FOREIGN KEY (job_preference_2_id) REFERENCES building_types(id),
+	FOREIGN KEY (job_preference_3_id) REFERENCES building_types(id),
+	FOREIGN KEY (recreation_preference_id) REFERENCES recreation_types(product_type_id)
 );
 
 CREATE TABLE demolish_actions (
-    character_building_id INT UNSIGNED PRIMARY KEY,
-	FOREIGN KEY (character_building_id) REFERENCES character_buildings(id) ON DELETE CASCADE
+    building_id INT UNSIGNED PRIMARY KEY,
+	FOREIGN KEY (building_id) REFERENCES buildings(id) ON DELETE CASCADE
 );
 
 CREATE TABLE construct_actions (
-	character_building_id INT UNSIGNED PRIMARY KEY,
-	building_id TINYINT UNSIGNED NOT NULL,
-	FOREIGN KEY (character_building_id) REFERENCES character_buildings(id) ON DELETE CASCADE,
-	FOREIGN KEY (building_id) REFERENCES buildings(id)
+	building_id INT UNSIGNED PRIMARY KEY,
+	building_type_id TINYINT UNSIGNED NOT NULL,
+	FOREIGN KEY (building_id) REFERENCES buildings(id) ON DELETE CASCADE,
+	FOREIGN KEY (building_type_id) REFERENCES building_types(id)
 );
 
 CREATE TABLE resign_actions (
@@ -402,8 +400,8 @@ CREATE TABLE apply_actions (
 	working_hours TINYINT UNSIGNED NOT NULL,
 	min_hourly_wage INT UNSIGNED NOT NULL,
     PRIMARY KEY (applicant_id, job_id),
-	FOREIGN KEY (applicant_id) REFERENCES characters(id) ON DELETE CASCADE,
-	FOREIGN KEY (job_id) REFERENCES buildings(id)
+	FOREIGN KEY (applicant_id) REFERENCES character_states(character_id) ON DELETE CASCADE,
+	FOREIGN KEY (job_id) REFERENCES building_types(id)
 );
 
 CREATE TABLE dismiss_actions (
@@ -415,7 +413,7 @@ CREATE TABLE recruit_actions (
 	company_id INT UNSIGNED PRIMARY KEY,
 	working_hours TINYINT UNSIGNED NOT NULL,
 	max_hourly_wage INT UNSIGNED NOT NULL,
-	FOREIGN KEY (company_id) REFERENCES character_buildings(id) ON DELETE CASCADE
+	FOREIGN KEY (company_id) REFERENCES building_states(building_id) ON DELETE CASCADE
 );
 
 CREATE TABLE close_actions (
@@ -426,7 +424,7 @@ CREATE TABLE close_actions (
 CREATE TABLE start_actions (
 	company_id INT UNSIGNED PRIMARY KEY,
 	working_hours TINYINT UNSIGNED NOT NULL,
-	FOREIGN KEY (company_id) REFERENCES character_buildings(id) ON DELETE CASCADE
+	FOREIGN KEY (company_id) REFERENCES building_states(building_id) ON DELETE CASCADE
 );
 
 CREATE TABLE vacate_actions (
@@ -438,7 +436,7 @@ CREATE TABLE rent_actions (
 	applicant_id INT UNSIGNED PRIMARY KEY,
 	capacity TINYINT UNSIGNED NOT NULL,
 	max_daily_rent INT UNSIGNED NOT NULL,
-	FOREIGN KEY (applicant_id) REFERENCES characters(id) ON DELETE CASCADE
+	FOREIGN KEY (applicant_id) REFERENCES character_states(character_id) ON DELETE CASCADE
 );
 
 CREATE TABLE evict_actions (
@@ -450,97 +448,97 @@ CREATE TABLE rent_out_actions (
 	residence_id INT UNSIGNED PRIMARY KEY,
 	capacity TINYINT UNSIGNED NOT NULL,
 	min_daily_rent INT UNSIGNED NOT NULL,
-	FOREIGN KEY (residence_id) REFERENCES residences(character_building_id) ON DELETE CASCADE
+	FOREIGN KEY (residence_id) REFERENCES residences(building_id) ON DELETE CASCADE
 );
 
 CREATE TABLE boost_actions (
 	company_id INT UNSIGNED PRIMARY KEY,
 	quantity INT UNSIGNED NOT NULL,
-	FOREIGN KEY (company_id) REFERENCES character_buildings(id) ON DELETE CASCADE
+	FOREIGN KEY (company_id) REFERENCES building_states(building_id) ON DELETE CASCADE
 );
 
 CREATE TABLE sell_product_actions (
 	seller_id INT UNSIGNED NOT NULL,
-	product_id TINYINT UNSIGNED NOT NULL,
+	product_type_id TINYINT UNSIGNED NOT NULL,
 	quantity INT UNSIGNED NOT NULL,
 	min_unit_price INT UNSIGNED NOT NULL,
-	PRIMARY KEY (seller_id, product_id),
-	FOREIGN KEY (seller_id) REFERENCES characters(id) ON DELETE CASCADE,
-	FOREIGN KEY (product_id) REFERENCES products(id)
+	PRIMARY KEY (seller_id, product_type_id),
+	FOREIGN KEY (seller_id) REFERENCES character_states(character_id) ON DELETE CASCADE,
+	FOREIGN KEY (product_type_id) REFERENCES product_types(id)
 );
 
 CREATE TABLE buy_product_actions (
 	buyer_id INT UNSIGNED NOT NULL,
-	product_id TINYINT UNSIGNED NOT NULL,
+	product_type_id TINYINT UNSIGNED NOT NULL,
 	quantity INT UNSIGNED NOT NULL,
 	max_unit_price INT UNSIGNED NOT NULL,
-	PRIMARY KEY (buyer_id, product_id),
-	FOREIGN KEY (buyer_id) REFERENCES characters(id) ON DELETE CASCADE,
-	FOREIGN KEY (product_id) REFERENCES products(id)
+	PRIMARY KEY (buyer_id, product_type_id),
+	FOREIGN KEY (buyer_id) REFERENCES character_states(character_id) ON DELETE CASCADE,
+	FOREIGN KEY (product_type_id) REFERENCES product_types(id)
 );
 
 CREATE TABLE sell_building_actions (
-	character_building_id INT UNSIGNED PRIMARY KEY,
+	building_id INT UNSIGNED PRIMARY KEY,
 	min_price INT UNSIGNED NOT NULL,
-	FOREIGN KEY (character_building_id) REFERENCES character_buildings(id) ON DELETE CASCADE
+	FOREIGN KEY (building_id) REFERENCES building_states(building_id) ON DELETE CASCADE
 );
 
 CREATE TABLE buy_building_actions (
 	buyer_id INT UNSIGNED NOT NULL,
-	building_id TINYINT UNSIGNED NOT NULL,
+	building_type_id TINYINT UNSIGNED NOT NULL,
 	quantity INT UNSIGNED NOT NULL,
 	max_unit_price INT UNSIGNED NOT NULL,
-	PRIMARY KEY (buyer_id, building_id),
-	FOREIGN KEY (buyer_id) REFERENCES characters(id) ON DELETE CASCADE,
-	FOREIGN KEY (building_id) REFERENCES buildings(id)
+	PRIMARY KEY (buyer_id, building_type_id),
+	FOREIGN KEY (buyer_id) REFERENCES character_states(character_id) ON DELETE CASCADE,
+	FOREIGN KEY (building_type_id) REFERENCES building_types(id)
 );
 
 CREATE TABLE give_product_actions (
 	giver_id INT UNSIGNED NOT NULL,
 	receiver_id INT UNSIGNED NOT NULL,
-	product_id TINYINT UNSIGNED NOT NULL,
+	product_type_id TINYINT UNSIGNED NOT NULL,
 	quantity INT UNSIGNED NOT NULL,
-	PRIMARY KEY (giver_id, receiver_id, product_id),
-	FOREIGN KEY (giver_id) REFERENCES characters(id) ON DELETE CASCADE,
-	FOREIGN KEY (receiver_id) REFERENCES characters(id) ON DELETE CASCADE,
-	FOREIGN KEY (product_id) REFERENCES products(id)
+	PRIMARY KEY (giver_id, receiver_id, product_type_id),
+	FOREIGN KEY (giver_id) REFERENCES character_states(character_id) ON DELETE CASCADE,
+	FOREIGN KEY (receiver_id) REFERENCES character_states(character_id) ON DELETE CASCADE,
+	FOREIGN KEY (product_type_id) REFERENCES product_types(id)
 );
 
 CREATE TABLE request_product_actions (
 	requester_id INT UNSIGNED NOT NULL,
 	provider_id INT UNSIGNED NOT NULL,
-	product_id TINYINT UNSIGNED NOT NULL,
+	product_type_id TINYINT UNSIGNED NOT NULL,
 	quantity INT UNSIGNED NOT NULL,
-	PRIMARY KEY (requester_id, provider_id, product_id),
-	FOREIGN KEY (requester_id) REFERENCES characters(id) ON DELETE CASCADE,
-	FOREIGN KEY (provider_id) REFERENCES characters(id) ON DELETE CASCADE,
-	FOREIGN KEY (product_id) REFERENCES products(id)
+	PRIMARY KEY (requester_id, provider_id, product_type_id),
+	FOREIGN KEY (requester_id) REFERENCES character_states(character_id) ON DELETE CASCADE,
+	FOREIGN KEY (provider_id) REFERENCES character_states(character_id) ON DELETE CASCADE,
+	FOREIGN KEY (product_type_id) REFERENCES product_types(id)
 );
 
 CREATE TABLE give_building_actions (
-	character_building_id INT UNSIGNED PRIMARY KEY,
+	building_id INT UNSIGNED PRIMARY KEY,
 	receiver_id INT UNSIGNED NOT NULL,
-	FOREIGN KEY (character_building_id) REFERENCES character_buildings(id) ON DELETE CASCADE,
-	FOREIGN KEY (receiver_id) REFERENCES characters(id) ON DELETE CASCADE
+	FOREIGN KEY (building_id) REFERENCES building_states(building_id) ON DELETE CASCADE,
+	FOREIGN KEY (receiver_id) REFERENCES character_states(character_id) ON DELETE CASCADE
 );
 
 CREATE TABLE request_building_actions (
 	requester_id INT UNSIGNED NOT NULL,
-	character_building_id INT UNSIGNED PRIMARY KEY,
-	FOREIGN KEY (requester_id) REFERENCES characters(id) ON DELETE CASCADE,
-	FOREIGN KEY (character_building_id) REFERENCES character_buildings(id) ON DELETE CASCADE
+	building_id INT UNSIGNED PRIMARY KEY,
+	FOREIGN KEY (requester_id) REFERENCES character_states(character_id) ON DELETE CASCADE,
+	FOREIGN KEY (building_id) REFERENCES building_states(building_id) ON DELETE CASCADE
 );
 
 CREATE TABLE eat_actions (
 	consumer_id INT UNSIGNED PRIMARY KEY,
 	quantity INT UNSIGNED NOT NULL,
-	FOREIGN KEY (consumer_id) REFERENCES characters(id) ON DELETE CASCADE
+	FOREIGN KEY (consumer_id) REFERENCES character_states(character_id) ON DELETE CASCADE
 );
 
 CREATE TABLE seek_medical_care_actions (
 	patient_id INT UNSIGNED PRIMARY KEY,
 	quantity INT UNSIGNED NOT NULL,
-	FOREIGN KEY (patient_id) REFERENCES characters(id) ON DELETE CASCADE
+	FOREIGN KEY (patient_id) REFERENCES character_states(character_id) ON DELETE CASCADE
 );
 
 CREATE TABLE work_actions (
@@ -548,37 +546,37 @@ CREATE TABLE work_actions (
 	company_id INT UNSIGNED NOT NULL, 
 	max_hours TINYINT UNSIGNED NOT NULL, 
 	PRIMARY KEY (worker_id, company_id), 
-	FOREIGN KEY (worker_id) REFERENCES characters(id) ON DELETE CASCADE, 
-	FOREIGN KEY (company_id) REFERENCES character_buildings(id) ON DELETE CASCADE 
+	FOREIGN KEY (worker_id) REFERENCES character_states(character_id) ON DELETE CASCADE, 
+	FOREIGN KEY (company_id) REFERENCES building_states(building_id) ON DELETE CASCADE 
 );
 
 CREATE TABLE enjoy_actions (
 	enthusiast_id INT UNSIGNED NOT NULL, 
-	recreation_id TINYINT UNSIGNED NOT NULL, 
+	recreation_type_id TINYINT UNSIGNED NOT NULL, 
 	max_hours INT UNSIGNED NOT NULL, 
-	PRIMARY KEY (enthusiast_id, recreation_id), 
-	FOREIGN KEY (enthusiast_id) REFERENCES characters(id) ON DELETE CASCADE, 
-	FOREIGN KEY (recreation_id) REFERENCES recreations(product_id)
+	PRIMARY KEY (enthusiast_id, recreation_type_id), 
+	FOREIGN KEY (enthusiast_id) REFERENCES character_states(character_id) ON DELETE CASCADE, 
+	FOREIGN KEY (recreation_type_id) REFERENCES recreation_types(product_type_id)
 );
 
 CREATE TABLE leave_actions (
 	member_id INT UNSIGNED PRIMARY KEY,
-	FOREIGN KEY (member_id) REFERENCES characters(id) ON DELETE CASCADE
+	FOREIGN KEY (member_id) REFERENCES memberships(member_id) ON DELETE CASCADE
 );
 
 CREATE TABLE join_actions (
     applicant_id INT UNSIGNED PRIMARY KEY,
 	cooperative_id INT UNSIGNED,
-	FOREIGN KEY (applicant_id) REFERENCES characters(id) ON DELETE CASCADE,
-	FOREIGN KEY (cooperative_id) REFERENCES cooperatives(id) ON DELETE CASCADE
+	FOREIGN KEY (applicant_id) REFERENCES character_states(character_id) ON DELETE CASCADE,
+	FOREIGN KEY (cooperative_id) REFERENCES cooperative_states(cooperative_id) ON DELETE CASCADE
 );
 
 CREATE TABLE found_actions (
     founder_id INT UNSIGNED PRIMARY KEY,
 	cooperative_id INT UNSIGNED NOT NULL,
 	is_open BOOLEAN NOT NULL,
-    max_members SMALLINT UNSIGNED NOT NULL,
-	FOREIGN KEY (founder_id) REFERENCES characters(id) ON DELETE CASCADE,
+    capacity SMALLINT UNSIGNED NOT NULL,
+	FOREIGN KEY (founder_id) REFERENCES character_states(character_id) ON DELETE CASCADE,
 	FOREIGN KEY (cooperative_id) REFERENCES cooperatives(id) ON DELETE CASCADE
 );
 
@@ -586,8 +584,8 @@ CREATE TABLE invite_actions (
     inviter_id INT UNSIGNED NOT NULL,
 	invitee_id INT UNSIGNED NOT NULL,
 	PRIMARY KEY (inviter_id, invitee_id),
-	FOREIGN KEY (inviter_id) REFERENCES characters(id) ON DELETE CASCADE,
-	FOREIGN KEY (invitee_id) REFERENCES characters(id) ON DELETE CASCADE
+	FOREIGN KEY (inviter_id) REFERENCES memberships(member_id) ON DELETE CASCADE,
+	FOREIGN KEY (invitee_id) REFERENCES character_states(character_id) ON DELETE CASCADE
 );
 
 
@@ -597,7 +595,7 @@ CREATE TABLE character_experience (
 	experience SMALLINT UNSIGNED NOT NULL DEFAULT 0,
 	PRIMARY KEY (character_id, job_id),
 	FOREIGN KEY (character_id) REFERENCES characters(id) ON DELETE CASCADE,
-	FOREIGN KEY (job_id) REFERENCES buildings(id)
+	FOREIGN KEY (job_id) REFERENCES building_types(id)
 );
 
 
@@ -658,11 +656,95 @@ CREATE TABLE cron_process_actions (
 );
 
 
-
 INSERT INTO invitations
 (token			   ) VALUES
 ('ABCD1234EFGH5678'),
 ('IJKL1234MNOP5678');
+
+INSERT INTO worlds
+(name,                   slug,   max_characters, tiles) VALUES
+('Belofte maakt schuld', 'debt', 3,              10),
+('Zo zuiver als goud',   'gold', 3,              10),
+('De tijd brengt raad',  'time', 3,              10);
+
+INSERT INTO product_types 
+(slug,               name,                 is_tradeable, volume) VALUES
+('food',             'Voedsel',            true,         1), -- id = 1
+('medical-care',     'Medische zorg',      true,         1), -- id = 2
+('domestic-help',    'Huishoudhulp',       true,         1), -- id = 3
+('education',        'Onderwijs',          true,         1), -- id = 4
+('order-processing', 'Orderverwerking',    true,         1), -- id = 5
+('procedures',       'Procedures',         true,         1), -- id = 6
+('energy',           'Energie',            true,         1), -- id = 7
+('information',      'Informatie',         true,         1), -- id = 8
+('concert',          'Concert',            true,         1), -- id = 9
+('video-game',       'Videospel',          true,         1), -- id = 10
+('fashion-show',     'Modeshow',           true,         1), -- id = 11
+('infrastructure',   'Infrastructuur',     true,         1), -- id = 12
+('trash',            'Vuilnis',            true,         1), -- id = 13
+('raw-materials',    'Grondstoffen',       true,         1), -- id = 14
+('tools',            'Gereedschap',        true,         1), -- id = 15
+('machines',         'Machines',           true,         1), -- id = 16
+('intermediates',    'Halffabricaten',     true,         1), -- id = 17
+('instruments',      'Muziekinstrumenten', true,         1), -- id = 18
+('electronics',      'Elektronica',        true,         1), -- id = 19
+('clothing',         'Kleding',            true,         1), -- id = 20
+('bricks',           'Bakstenen',          false,        1), -- id = 21
+('ores',             'Ertsen',             true,         1), -- id = 22
+('litter',           'Zwerfvuil',          true,         1); -- id = 23
+
+-- tradeable_products?
+
+INSERT INTO recreation_types
+(product_type_id) VALUES
+(9),  -- Concert
+(10), -- Videospel
+(11); -- Modeshow
+
+INSERT INTO building_types
+(slug,                  name,                  is_constructible, job,                     input_id, output_id, booster_id, worn_booster_id, input_per_output, boosted_working_hours_per_booster, max_working_hours, base_factor,  boost_factor) VALUES
+('farm',                'Boerderij',           true,             'Landbouwer',            NULL,      1,        16,         23,              NULL,             5,                                 40,                0.80,         4), -- x → Voedsel (Machines)
+('hospital',            'Ziekenhuis',          true,             'Verpleegkundige',       NULL,      2,        15,         23,              NULL,             5,                                 40,                5.00,         4), -- x → Medische zorg (Gereedschap)
+('house',               'Woning',              true,             'Schoonmaker',           NULL,      3,        15,         NULL,            NULL,             5,                                 40,                1,            4), -- x → Huishoudhulp (Gereedschap)
+('school',              'School',              true,             'Leraar',                NULL,      4,         8,         NULL,            NULL,             5,                                 40,                1,            4), -- x → Onderwijs (Informatie)
+('warehouse',           'Magazijn',            true,             'Logistiek medewerker',  NULL,      5,        16,         23,              NULL,             5,                                 40,                1,            4), -- x → Orderverwerking (Machines)
+('quality-lab',         'Kwaliteitslab',       true,             'Kwaliteitsingenieur',   NULL,      6,         8,         NULL,            NULL,             5,                                 40,                1,            4), -- x → Procedures (Informatie)
+('wind-park',           'Windmolenpark',       true,             'Windmolenoperator',     NULL,      7,         8,         NULL,            NULL,             5,                                 40,                1,            4), -- x → Energie (Informatie)
+('research-center',     'Onderzoekscentrum',   true,             'Onderzoeker',           NULL,      8,        15,         23,              NULL,             5,                                 40,                1,            4), -- x → Informatie (Gereedschap)
+('concert-hall',        'Concertzaal',         true,             'Muzikant',              NULL,      9,        18,         23,              NULL,             5,                                 40,                1,            4), -- x → Concert (Muziekinstrumenten)
+('game-studio',         'Spelstudio',          true,             'Spelontwikkelaar',      NULL,     10,        19,         23,              NULL,             5,                                 40,                1,            4), -- x → Videospel (Elektronica)
+('fashion-hall',        'Modezaal',            true,             'Modeshoworganisator',   NULL,     11,        20,         23,              NULL,             5,                                 40,                1,            4), -- x → Modeshow (Kleding)
+('maintenance-depot',   'Onderhoudsdepot',     true,             'Onderhoudsmedewerker',  14,       12,         6,         NULL,            1,                5,                                 40,                1,            4), -- x → Infrastructuur (Procedures)
+('waste-center',        'Vuilniscentrale',     true,             'Vuilnisophaler',        23,       13,        16,         23,              1,                5,                                 40,                1,            4), -- Zwerfvuil → Vuilnis (Machines)
+('mine',                'Mijn',                true,             'Mijnwerker',            22,       14,         7,         NULL,            1,                5,                                 40,                1,            4), -- Ertsen → Grondstoffen (Energie)
+('tool-factory',        'Gereedschapsfabriek', true,             'Gereedschapsfabrikant', 14,       15,         7,         NULL,            1,                5,                                 40,                1,            4), -- Grondstoffen → Gereedschap (Energie)
+('machine-factory',     'Machinefabriek',      true,             'Machinebouwer',         14,       16,        15,         23,              1,                5,                                 40,                1,            4), -- Grondstoffen → Machines (Gereedschap)
+('processing-plant',    'Verwerkingsfabriek',  true,             'Procesoperator',        14,       17,        16,         23,              1,                5,                                 40,                1,            4), -- Grondstoffen → Halffabricaten (Machines)
+('instrument-workshop', 'Instrumentenatelier', true,             'Instrumentmaker',       17,       18,         6,         NULL,            1,                5,                                 40,                1,            4), -- Halffabricaten → Muziekinstrumenten (Procedures)
+('electronics-factory', 'Elektronicafabriek',  true,             'Elektronicaproducent',  17,       19,         6,         NULL,            1,                5,                                 40,                1,            4), -- Halffabricaten → Elektronica (Procedures)
+('clothing-factory',    'Kledingfabriek',      true,             'Kledingproducent',      17,       20,         6,         NULL,            1,                5,                                 40,                1,            4), -- Halffabricaten → Kleding (Procedures)
+('construction-site',   'Bouwwerf',            false,            'Bouwvakker',            14,       21,         7,         NULL,            1,                5,                                 40,                1,            4), -- Grondstoffen → Bakstenen (Energie)
+('recycling-center',    'Recyclagecentrum',    true,             'Recycler',              13,       14,         7,         NULL,            1,                5,                                 40,                1,            4); -- Vuilnis → Grondstoffen (Energie)
+
+INSERT INTO world_resources
+(world_id, product_type_id, quantity) VALUES
+(1,        12,              100), -- Infrastructuur
+(1,        21,              100), -- Ertsen
+(1,        22,                0), -- Zwerfvuil
+(2,        12,              100), -- Infrastructuur
+(2,        21,              100), -- Ertsen
+(2,        22,                0), -- Zwerfvuil
+(3,        12,              100), -- Infrastructuur
+(3,        21,              100), -- Ertsen
+(3,        22,                0); -- Zwerfvuil
+
+
+
+
+
+
+
+
 
 INSERT INTO character_buildings
 (character_id, world_id, name                ) VALUES
@@ -693,82 +775,7 @@ INSERT INTO character_buildings
 
 
 
-INSERT INTO worlds
-(name,                   slug,   max_characters, n_tiles) VALUES
-('Belofte maakt schuld', 'debt', 3,              10),
-('Zo zuiver als goud',   'gold', 3,              10),
-('De tijd brengt raad',  'time', 3,              10);
 
-INSERT INTO products 
-(slug,               type,                 is_tradeable, volume) VALUES
-('food',             'Voedsel',            true,         1), -- id = 1
-('medical-care',     'Medische zorg',      true,         1), -- id = 2
-('domestic-help',    'Huishoudhulp',       true,         1), -- id = 3
-('education',        'Onderwijs',          true,         1), -- id = 4
-('order-processing', 'Orderverwerking',    true,         1), -- id = 5
-('procedures',       'Procedures',         true,         1), -- id = 6
-('energy',           'Energie',            true,         1), -- id = 7
-('information',      'Informatie',         true,         1), -- id = 8
-('concert',          'Concert',            true,         1), -- id = 9
-('video-game',       'Videospel',          true,         1), -- id = 10
-('fashion-show',     'Modeshow',           true,         1), -- id = 11
-('infrastructure',   'Infrastructuur',     true,         1), -- id = 12
-('trash',            'Vuilnis',            true,         1), -- id = 13
-('raw-materials',    'Grondstoffen',       true,         1), -- id = 14
-('tools',            'Gereedschap',        true,         1), -- id = 15
-('machines',         'Machines',           true,         1), -- id = 16
-('intermediates',    'Halffabricaten',     true,         1), -- id = 17
-('instruments',      'Muziekinstrumenten', true,         1), -- id = 18
-('electronics',      'Elektronica',        true,         1), -- id = 19
-('clothing',         'Kleding',            true,         1), -- id = 20
-('bricks',           'Bakstenen',          false,        1), -- id = 21
-('ores',             'Ertsen',             true,         1), -- id = 22
-('litter',           'Zwerfvuil',          true,         1); -- id = 23
-
--- tradeable_products?
-
-INSERT INTO recreations
-(product_id) VALUES
-(9),  -- Concert
-(10), -- Videospel
-(11); -- Modeshow
-
-INSERT INTO buildings
-(slug,                  type,                  is_constructible, job,                     input_id, output_id, booster_id, worn_booster_id, input_per_output, boosted_working_hours_per_booster, max_working_hours, base_factor,  boost_factor) VALUES
-('farm',                'Boerderij',           true,             'Landbouwer',            NULL,      1,        16,         23,              NULL,             5,                                 40,                0.80,         4), -- x → Voedsel (Machines)
-('hospital',            'Ziekenhuis',          true,             'Verpleegkundige',       NULL,      2,        15,         23,              NULL,             5,                                 40,                5.00,         4), -- x → Medische zorg (Gereedschap)
-('house',               'Woning',              true,             'Schoonmaker',           NULL,      3,        15,         NULL,            NULL,             5,                                 40,                1,            4), -- x → Huishoudhulp (Gereedschap)
-('school',              'School',              true,             'Leraar',                NULL,      4,         8,         NULL,            NULL,             5,                                 40,                1,            4), -- x → Onderwijs (Informatie)
-('warehouse',           'Magazijn',            true,             'Logistiek medewerker',  NULL,      5,        16,         23,              NULL,             5,                                 40,                1,            4), -- x → Orderverwerking (Machines)
-('quality-lab',         'Kwaliteitslab',       true,             'Kwaliteitsingenieur',   NULL,      6,         8,         NULL,            NULL,             5,                                 40,                1,            4), -- x → Procedures (Informatie)
-('wind-park',           'Windmolenpark',       true,             'Windmolenoperator',     NULL,      7,         8,         NULL,            NULL,             5,                                 40,                1,            4), -- x → Energie (Informatie)
-('research-center',     'Onderzoekscentrum',   true,             'Onderzoeker',           NULL,      8,        15,         23,              NULL,             5,                                 40,                1,            4), -- x → Informatie (Gereedschap)
-('concert-hall',        'Concertzaal',         true,             'Muzikant',              NULL,      9,        18,         23,              NULL,             5,                                 40,                1,            4), -- x → Concert (Muziekinstrumenten)
-('game-studio',         'Spelstudio',          true,             'Spelontwikkelaar',      NULL,     10,        19,         23,              NULL,             5,                                 40,                1,            4), -- x → Videospel (Elektronica)
-('fashion-hall',        'Modezaal',            true,             'Modeshoworganisator',   NULL,     11,        20,         23,              NULL,             5,                                 40,                1,            4), -- x → Modeshow (Kleding)
-('maintenance-depot',   'Onderhoudsdepot',     true,             'Onderhoudsmedewerker',  14,       12,         6,         NULL,            1,                5,                                 40,                1,            4), -- x → Infrastructuur (Procedures)
-('waste-center',        'Vuilniscentrale',     true,             'Vuilnisophaler',        23,       13,        16,         23,              1,                5,                                 40,                1,            4), -- Zwerfvuil → Vuilnis (Machines)
-('mine',                'Mijn',                true,             'Mijnwerker',            22,       14,         7,         NULL,            1,                5,                                 40,                1,            4), -- Ertsen → Grondstoffen (Energie)
-('tool-factory',        'Gereedschapsfabriek', true,             'Gereedschapsfabrikant', 14,       15,         7,         NULL,            1,                5,                                 40,                1,            4), -- Grondstoffen → Gereedschap (Energie)
-('machine-factory',     'Machinefabriek',      true,             'Machinebouwer',         14,       16,        15,         23,              1,                5,                                 40,                1,            4), -- Grondstoffen → Machines (Gereedschap)
-('processing-plant',    'Verwerkingsfabriek',  true,             'Procesoperator',        14,       17,        16,         23,              1,                5,                                 40,                1,            4), -- Grondstoffen → Halffabricaten (Machines)
-('instrument-workshop', 'Instrumentenatelier', true,             'Instrumentmaker',       17,       18,         6,         NULL,            1,                5,                                 40,                1,            4), -- Halffabricaten → Muziekinstrumenten (Procedures)
-('electronics-factory', 'Elektronicafabriek',  true,             'Elektronicaproducent',  17,       19,         6,         NULL,            1,                5,                                 40,                1,            4), -- Halffabricaten → Elektronica (Procedures)
-('clothing-factory',    'Kledingfabriek',      true,             'Kledingproducent',      17,       20,         6,         NULL,            1,                5,                                 40,                1,            4), -- Halffabricaten → Kleding (Procedures)
-('construction-site',   'Bouwwerf',            false,            'Bouwvakker',            14,       21,         7,         NULL,            1,                5,                                 40,                1,            4), -- Grondstoffen → Bakstenen (Energie)
-('recycling-center',    'Recyclagecentrum',    true,             'Recycler',              13,       14,         7,         NULL,            1,                5,                                 40,                1,            4); -- Vuilnis → Grondstoffen (Energie)
-
-INSERT INTO world_resources
-(world_id, product_id, quantity) VALUES
-(1,        12,         100), -- Infrastructuur
-(1,        21,         100), -- Ertsen
-(1,        22,           0), -- Zwerfvuil
-(2,        12,         100), -- Infrastructuur
-(2,        21,         100), -- Ertsen
-(2,        22,           0), -- Zwerfvuil
-(3,        12,         100), -- Infrastructuur
-(3,        21,         100), -- Ertsen
-(3,        22,           0); -- Zwerfvuil
 
 INSERT INTO characters
 (world_id) VALUES

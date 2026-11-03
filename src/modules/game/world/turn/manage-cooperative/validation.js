@@ -1,5 +1,7 @@
 import { z } from 'zod';
 //-----------------------------------------------------------------------------------------------//
+import { uniqueArray } from '#utils/validation.js'
+//-----------------------------------------------------------------------------------------------//
 import { 
 	firstNameSchema,
 	lastNameSchema
@@ -13,6 +15,22 @@ const COOPERATIVE_NAME_REGEX = /^[\p{L}\p{N}]+(?:[ '\-.:?!&][\p{L}\p{N}]+)*$/u
 
 //===============================================================================================//
 
+const leaveActionSchema = z.literal(true).nullable();
+//-----------------------------------------------------------------------------------------------//
+const joinActionSchema = z.strictObject({ 
+		cooperativeId: z.coerce.number().int().nullable() 
+	}).nullable();
+//-----------------------------------------------------------------------------------------------//
+const foundActionSchema = z.strictObject({
+		cooperativeId: z.coerce.number().int(),
+		isOpen: z.boolean(),
+		capacity: z.coerce.number().int()
+	}).nullable();
+//-----------------------------------------------------------------------------------------------//
+const inviteActionSchema = z.strictObject({
+		inviteeId: z.coerce.number().int()
+	});
+//-----------------------------------------------------------------------------------------------//
 const cooperativeNameSchema = z
 	.string()
 	.min(MIN_COOPERATIVE_NAME_LENGTH)
@@ -23,20 +41,13 @@ const cooperativeNameSchema = z
 //===============================================================================================//
 
 export const manageCooperativeSchema = z.strictObject({
-	leaveAction: z.boolean(),
-	joinAction: z.strictObject({ 
-			cooperativeId: z.coerce.number().int().nullable() 
-		}).nullable(),
-	foundAction: z.strictObject({
-			cooperativeId: z.coerce.number().int(),
-			isOpen: z.boolean(),
-			maxMembers: z.coerce.number().int()
-		}).nullable(),
-	inviteActions: z.array(
-			z.strictObject({
-				inviteeId: z.coerce.number().int()
-			})
-		)
+	leaveAction: leaveActionSchema,
+	joinAction: joinActionSchema,
+	foundAction: foundActionSchema,
+	inviteActions: uniqueArray({ 
+			schema: inviteActionSchema, 
+			property: 'inviteeId'
+		})
 });
 //-----------------------------------------------------------------------------------------------//
 export const reserveCooperativeNameSchema = z.strictObject({

@@ -9,7 +9,6 @@ import {
 import {
 	lockWorld,
 	lockCharacter,
-	//findCharacter,
 	countCharacters,
 	insertCharacter,
 	updateCharacter,
@@ -22,7 +21,7 @@ import {
 
 //===============================================================================================//
 
-const MSG_INVALID_PREFERENCE = 'Ongeldige job- of recreatievoorkeur.'
+const MSG_INVALID_CREATE_CHARACTER = 'Ongeldige create character'
 
 //===============================================================================================//
 
@@ -32,42 +31,42 @@ export const url = {
 }
 //-----------------------------------------------------------------------------------------------//
 export async function loadActions({ characterId,
-									trx = knex }) {
+									trx }) {
 	const action = (characterId === null)
 		? undefined
 		: await findCreateCharacterAction({ characterId, trx });
 	
 	return {
 		jobPreferences: [
-			{ buildingId: action?.jobPreference1Id ?? null },
-			{ buildingId: action?.jobPreference2Id ?? null },
-			{ buildingId: action?.jobPreference3Id ?? null }
+			{ id: action?.jobPreference1Id ?? null },
+			{ id: action?.jobPreference2Id ?? null },
+			{ id: action?.jobPreference3Id ?? null }
 		],
-		recreationPreference: {	productId: action?.recreationPreferenceId ?? null }
+		recreationPreference: {	id: action?.recreationPreferenceId ?? null }
 	};
 }
 //-----------------------------------------------------------------------------------------------//
 export async function saveActions({ characterId, 
-									actions }) {
+									actions,
+									trx }) {
 	const {
 		jobPreferences,
 		recreationPreference
 	} = actions;
 
+	// Validate, delete and insert
     try {
-		await knex.transaction(async (trx) => {
-			await upsertCreateCharacterAction({
-				characterId,
-				jobPreference1Id: jobPreferences[0].buildingId,
-				jobPreference2Id: jobPreferences[1].buildingId,
-				jobPreference3Id: jobPreferences[2].buildingId,
-				recreationPreferenceId: recreationPreference.productId,
-				trx
-			});
+		await upsertCreateCharacterAction({
+			characterId,
+			jobPreference1Id: jobPreferences[0].id,
+			jobPreference2Id: jobPreferences[1].id,
+			jobPreference3Id: jobPreferences[2].id,
+			recreationPreferenceId: recreationPreference.id,
+			trx
 		});
 	} catch (err) {
 		if (err.code === 'ER_NO_REFERENCED_ROW_2')
-			throw new BadRequestError(MSG_INVALID_PREFERENCE);
+			throw new BadRequestError(MSG_INVALID_CREATE_CHARACTER);
 		
 		throw err;
 	}

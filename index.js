@@ -113,10 +113,10 @@ app.use((err, req, res, next) => {
 	const status = err.status || 500;
 	
 	if (req.headers.accept?.includes('application/json')) {
-		return res.status(status).json({ redirect: `/errors/${status}` });
+		return res.status(status).json({ redirect: `/error/${status}` });
 	}
 	
-	res.status(status).render(`errors/${status}`);
+	res.status(status).render(`error/${status}`);
 });
 
 //===============================================================================================//

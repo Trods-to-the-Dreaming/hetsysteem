@@ -90,9 +90,9 @@ turn.phase.load = function() {
 turn.phase.save = function() {
 	actions = {
 		jobPreferences: elements.jobPreferences.map(
-			jobPreference => ({ buildingId: jobPreference.value })
+			jobPreference => ({ id: jobPreference.value })
 		),
-		recreationPreference: { productId: elements.recreationPreference.value }
+		recreationPreference: { id: elements.recreationPreference.value }
 	};
 
 	turn.storage.save({ key: 'phaseActions.createCharacterActions', value: actions });
@@ -147,25 +147,23 @@ function initializeControls() {
 	elements.jobPreferences.forEach((jobPreference) => {
 		turn.phase.populateSelect({
 			select: jobPreference,
-			optionName: 'job',
-			items: constants.jobs,
-			textField: 'type'
+			itemType: 'job',
+			items: constants.jobTypes
 		});
 	});
 	
 	turn.phase.populateSelect({
 		select: elements.recreationPreference,
-		optionName: 'ontspanning',
-		items: constants.recreations,
-		textField: 'type'
+		itemType: 'ontspanning',
+		items: constants.recreationTypes
 	});
 	
 	elements.firstName.value = character.firstName ?? '';
 	elements.lastName.value = character.lastName ?? '';	
 	elements.jobPreferences.forEach((jobPreference, index) => {
-		jobPreference.value = actions.jobPreferences[index].buildingId ?? '';
+		jobPreference.value = actions.jobPreferences[index].id ?? '';
 	});
-	elements.recreationPreference.value = actions.recreationPreference.productId ?? '';
+	elements.recreationPreference.value = actions.recreationPreference.id ?? '';
 }
 //===============================================================================================//
 function handleFirstNameInput() {

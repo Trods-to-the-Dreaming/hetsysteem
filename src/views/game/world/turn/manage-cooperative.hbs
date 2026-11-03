@@ -36,15 +36,17 @@ await turn.phase.checkAccess('manageCooperative');
 		</button>
 	</div>
 	
-	<h2>🌱 Oprichten</h2>
-	
-	<ul id="found-action-ul" class="list-compact d-none"></ul>
-	
-	<div class="mt-md">
-		<button id="open-found-modal-button" class="btn btn--secondary" type="button" 
-				data-bs-toggle="modal" data-bs-target="#found-modal">
-			<span class="btn-front">Coöperatie oprichten...</span>
-		</button>
+	<div id="found-section">
+		<h2>🌱 Oprichten</h2>
+		
+		<ul id="found-action-ul" class="list-compact d-none"></ul>
+		
+		<div class="mt-md">
+			<button id="open-found-modal-button" class="btn btn--secondary" type="button" 
+					data-bs-toggle="modal" data-bs-target="#found-modal">
+				<span class="btn-front">Coöperatie oprichten...</span>
+			</button>
+		</div>
 	</div>
 	
 	<div id="invite-section">
@@ -155,10 +157,10 @@ await turn.phase.checkAccess('manageCooperative');
 					</div>
 					
 					<div>
-						<label for="max-members-input" class="form-label">
+						<label for="capacity-input" class="form-label">
 							Maximum aantal leden:
 						</label>
-						<input id="max-members-input" class="form-control" type="number" 
+						<input id="capacity-input" class="form-control" type="number" 
 							   min="2" max="100" step="1" required>
 					</div>
 				</div>
@@ -228,6 +230,7 @@ import { validateName } from '/js/name.validation.js';
 //-----------------------------------------------------------------------------------------------//
 let elements;
 let modals;
+let isBirthTurn;
 let cooperative;
 let actions;
 //-----------------------------------------------------------------------------------------------//
@@ -236,6 +239,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 //===============================================================================================//
 turn.phase.load = function() {
+	isBirthTurn = turn.storage.load('type') === 'birth';
 	cooperative = turn.storage.load('character.cooperative');
 	actions = turn.storage.load('phaseActions.manageCooperativeActions');
 	
@@ -261,6 +265,7 @@ function cacheElements() {
 		leaveSection: document.getElementById('leave-section'),
 		leaveAction: document.getElementById('leave-action-input'),
 		cooperativeName: document.getElementById('cooperative-name-span'),
+		
 		openJoinWindow: document.getElementById('open-join-modal-button'),
 		method: document.getElementById('method-select'),
 		joinNameField: document.getElementById('join-name-div'),
@@ -268,13 +273,16 @@ function cacheElements() {
 		joinNameError: document.getElementById('join-name-error'),
 		join: document.getElementById('join-form'),
 		joinAction: document.getElementById('join-action-ul'),
+		
+		foundSection: document.getElementById('found-section'),
 		openFoundWindow: document.getElementById('open-found-modal-button'),
 		access: document.getElementById('access-select'),
-		maxMembers: document.getElementById('max-members-input'),
+		capacity: document.getElementById('capacity-input'),
 		foundName: document.getElementById('found-name-input'),
 		foundNameError: document.getElementById('found-name-error'),
 		found: document.getElementById('found-form'),
 		foundAction: document.getElementById('found-action-ul'),
+		
 		inviteSection: document.getElementById('invite-section'),
 		freeSlots: document.getElementById('free-slots-span'),
 		openInviteWindow: document.getElementById('open-invite-modal-button'),
@@ -317,7 +325,7 @@ function initializeControls() {
 }
 //===============================================================================================//
 function handleLeaveActionChange() {
-	actions.leaveAction = elements.leaveAction.checked;
+	actions.leaveAction = elements.leaveAction.checked ? true : null;
 	
 	turn.phase.updateUI();
 }
@@ -370,7 +378,7 @@ async function handleFound(event) {
 		cooperativeId: cooperative.id,
 		cooperativeName: cooperative.name,
 		isOpen: elements.access.value === 'open',
-		maxMembers: elements.maxMembers.value
+		capacity: elements.capacity.value
 	};
 	
 	turn.phase.updateUI();
@@ -410,7 +418,7 @@ async function handleInvite(event) {
 }
 //===============================================================================================//
 function renderLeaveAction() {
-	elements.leaveAction.checked = actions.leaveAction;
+	elements.leaveAction.checked = actions.leaveAction ? true : false;
 	
 	elements.leaveAction.disabled = 
 		Boolean(actions.joinAction) ||
@@ -484,9 +492,9 @@ function renderFoundAction() {
 		li.dataset.cooperativeId = actions.foundAction.cooperativeId;
 		
 		const access = actions.foundAction.isOpen ? 'open' : 'privé';
-		const maxMembers = actions.foundAction.maxMembers;
+		const capacity = actions.foundAction.capacity;
 		const small = document.createElement('small');
-		small.textContent = `(${access}, max. ${maxMembers})`;
+		small.textContent = `(${access}, max. ${capacity})`;
 		
 		const span = document.createElement('span');
 		span.textContent = `${actions.foundAction.cooperativeName} `;
@@ -527,8 +535,13 @@ function renderFoundAction() {
 		Boolean(actions.joinAction) ||
 		turn.phase.disabled;
 	
+	elements.foundSection.classList.toggle(
+        'd-none',
+        isBirthTurn
+    );
+	
 	elements.access.value = '';
-	elements.maxMembers.textContent = '';
+	elements.capacity.textContent = '';
 }
 //-----------------------------------------------------------------------------------------------//
 function renderInviteActions() {

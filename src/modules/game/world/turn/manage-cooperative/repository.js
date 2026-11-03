@@ -26,11 +26,17 @@ export function findCharacterByName({ worldId,
 			username: 'u.name'
 		})
 		.innerJoin('users as u', 'c.user_id', 'u.id')
-		.where({
-			world_id: worldId,
-			first_name: firstName,
-			last_name: lastName
-		})
+		.where({ 'c.world_id': worldId })
+		.whereRaw('LOWER(c.first_name) = LOWER(?)', [firstName])
+		.whereRaw('LOWER(c.last_name) = LOWER(?)', [lastName])
+		.first();
+}
+//-----------------------------------------------------------------------------------------------//
+export function findCooperative({ cooperativeId,
+								  trx = knex }) {
+	return trx('cooperatives')
+		.select({ founderId: 'founder_id' })
+		.where({ cooperative_id: cooperativeId })
 		.first();
 }
 //-----------------------------------------------------------------------------------------------//
@@ -46,6 +52,31 @@ export function findCooperativeByName({ worldId,
 		.whereRaw('LOWER(name) = LOWER(?)', [cooperativeName])
 		.first();
 }
+//-----------------------------------------------------------------------------------------------//
+export function findCooperativeByMember({ memberId,
+										  trx = knex }) {
+	return trx('memberships as m')
+		.select({ capacity: 'cs.capacity' })
+		.innerJoin('cooperative_states as cs', 'm.cooperative_id', 'cs.cooperative_id')
+		.where({ 'm.member_id': memberId })
+		.first();
+}
+//-----------------------------------------------------------------------------------------------//
+export function findCooperativeState({ characterId, 
+									   trx = knex }) {
+	return trx('cooperative_states')
+		.select(1)
+		.where({ cooperative_id: cooperativeId })
+		.first();
+};
+//-----------------------------------------------------------------------------------------------//
+export function hasCooperativeState({ cooperativeId, 
+									  trx = knex }) {
+	return trx('cooperative_states')
+		.select(1)
+		.where({ cooperative_id: cooperativeId })
+		.first();
+};
 //-----------------------------------------------------------------------------------------------//
 export function insertCooperative({ founderId,
 									worldId,
@@ -104,7 +135,7 @@ export function findFoundAction({ characterId,
 			cooperativeId: 'fa.cooperative_id',
 			cooperativeName: 'c.name',
 			isOpen: 'fa.is_open',
-			maxMembers: 'fa.max_members'
+			capacity: 'fa.capacity'
 		})
 		.innerJoin('cooperatives as c', 'fa.cooperative_id', 'c.id')
 		.where({ 'fa.founder_id': characterId })

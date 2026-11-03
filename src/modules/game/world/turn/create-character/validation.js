@@ -15,12 +15,12 @@ const LAST_NAME_REGEX = /^\p{L}+(?:[ '-]\p{L}+)*$/u;
 //===============================================================================================//
 
 const jobPreferenceSchema = z.strictObject({
-	buildingId: z.coerce.number().int().positive()
-});
+		id: z.coerce.number().int().positive()
+	});
 //-----------------------------------------------------------------------------------------------//
 const recreationPreferenceSchema = z.strictObject({
-	productId: z.coerce.number().int().positive()
-});
+		id: z.coerce.number().int().positive()
+	});
 //-----------------------------------------------------------------------------------------------//
 export const firstNameSchema = z
 	.string()
@@ -39,15 +39,15 @@ export const lastNameSchema = z
 //===============================================================================================//
 
 export const createCharacterSchema = z.strictObject({
-	jobPreferences: uniqueArray({ 
-			schema: jobPreferenceSchema, 
-			property: 'buildingId',
-			length: 3
-		}),
-	recreationPreference: recreationPreferenceSchema
-});
+		jobPreferences: uniqueArray({ 
+				schema: jobPreferenceSchema, 
+				property: 'id',
+				length: 3
+			}),
+		recreationPreference: recreationPreferenceSchema
+	});
 //-----------------------------------------------------------------------------------------------//
 export const reserveCharacterNameSchema = z.strictObject({
-	firstName: firstNameSchema,
-	lastName: lastNameSchema
-});
+		firstName: firstNameSchema,
+		lastName: lastNameSchema
+	});

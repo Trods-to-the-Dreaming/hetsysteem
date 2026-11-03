@@ -24,17 +24,6 @@ export function lockCharacter({ userId,
 		.first();
 }
 //-----------------------------------------------------------------------------------------------//
-/*export function findCharacter({ characterId,
-								trx = knex }) {
-	return trx('characters')
-		.select({ 
-			firstName: 'first_name',
-			lastName: 'last_name'
-		})
-		.where({ id: characterId })
-		.first();
-}*/
-//-----------------------------------------------------------------------------------------------//
 export function countCharacters({ worldId,
 								  trx = knex }) {
 	return trx('characters')

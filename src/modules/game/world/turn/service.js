@@ -65,27 +65,27 @@ import {
 	validatePhaseActions
 } from './validation.js';
 import {
-	listProducts,
-	listRecreations,
-	listBuildings,
-	listJobs,
+	listProductTypes,
+	listRecreationTypes,
+	listBuildingTypes,
+	listJobTypes,
 	findTurn,
 	updateTurn,
 	findCharacter,
 	findCharacterState,
-	findOwnedProducts,
-	findOwnedBuildings,
-	findOwnedReservedBuildings,
-	findOwnedConstructionSites,
+	findProducts,
+	findBuildings,
+	findReservedBuildings,
+	findConstructionSites,
 	findEmployeeContracts,
 	findEmployerContracts,
 	findSelfEmploymentContracts,
 	findTenantAgreements,
 	findLandlordAgreements,
 	findCooperative,
-	insertCharacterBuilding,
-	deleteUnusedCharacterBuilding,
-	deleteAllUnusedCharacterBuildings,
+	insertBuilding,
+	deleteUnusedBuilding,
+	deleteAllUnusedBuildings,
 	deleteUnusedCooperative,
 	startProcessActions,
 	finishProcessActions
@@ -227,7 +227,7 @@ export async function processTurn() {
 
 async function cleanUp({ characterId,
 						 trx = knex }) {
-	await deleteAllUnusedCharacterBuildings({
+	await deleteAllUnusedBuildings({
 		characterId,
 		trx
 	});
@@ -244,12 +244,12 @@ async function loadNormalTurn({ character,
 	const characterId = character.id;
 	
 	const [
+		productTypes,
+		buildingTypes,
 		products,
 		buildings,
-		ownedProducts,
-		ownedBuildings,
-		ownedReservedBuildings,
-		ownedConstructionSites,
+		reservedBuildings,
+		constructionSites,
 		employeeContracts,
 		employerContracts,
 		selfEmploymentContracts,
@@ -265,12 +265,12 @@ async function loadNormalTurn({ character,
 		consumeActions,
 		manageCooperativeActions
 	] = await Promise.all([
-		listProducts(),
-		listBuildings(),
-		findOwnedProducts({ characterId, trx }),
-		findOwnedBuildings({ characterId, trx }),
-		findOwnedReservedBuildings({ characterId, trx }),
-		findOwnedConstructionSites({ characterId, trx }),
+		listProductTypes(),
+		listBuildingTypes(),
+		findProducts({ characterId, trx }),
+		findBuildings({ characterId, trx }),
+		findReservedBuildings({ characterId, trx }),
+		findConstructionSites({ characterId, trx }),
 		findEmployeeContracts({ characterId, trx }),
 		findEmployerContracts({ characterId, trx }),
 		findSelfEmploymentContracts({ characterId, trx }),
@@ -288,19 +288,20 @@ async function loadNormalTurn({ character,
 	]);
 	
 	return {
+		type: 'normal',
 		constants: {
-			products,
-			buildings
+			productTypes,
+			buildingTypes
 		},
 		character: {
 			firstName: character.firstName,
 			lastName: character.lastName,
 			hoursAvailable: characterState.hoursAvailable,
-			ownedTiles: characterState.ownedTiles,
-			ownedProducts,
-			ownedBuildings,
-			ownedReservedBuildings,
-			ownedConstructionSites,
+			tiles: characterState.tiles,
+			products,
+			buildings,
+			reservedBuildings,
+			constructionSites,
 			employeeContracts,
 			employerContracts,
 			selfEmploymentContracts,
@@ -337,23 +338,24 @@ async function loadBirthTurn({ character,
 	const characterId = character?.id ?? null;
 	
 	const [
-		jobs,
-		recreations,
+		jobTypes,
+		recreationTypes,
 		cooperative,
 		createCharacterActions,
 		manageCooperativeActions
 	] = await Promise.all([
-		listJobs(),
-		listRecreations(),
+		listJobTypes(),
+		listRecreationTypes(),
 		findCooperative({ characterId, trx }),
 		loadCreateCharacterActions({ characterId, trx }),
 		loadManageCooperativeActions({ characterId, trx })
 	]);
 	
 	return {
+		type: 'birth',
 		constants: {
-			jobs,
-			recreations
+			jobTypes,
+			recreationTypes
 		},
 		character: {
 			firstName: character?.firstName ?? null,
