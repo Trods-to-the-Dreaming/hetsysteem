@@ -6,7 +6,7 @@ export function regenerateSession(req) {
 		});
 	});
 }
-//-----------------------------------------------------------------------------------------------//
+
 export function saveSession(req) {
 	return new Promise((resolve, reject) => {
 		req.session.save((err) => {
@@ -15,7 +15,7 @@ export function saveSession(req) {
 		});
 	});
 }
-//-----------------------------------------------------------------------------------------------//
+
 export function destroySession(req) {
 	return new Promise((resolve, reject) => {
 		req.session.destroy((err) => {

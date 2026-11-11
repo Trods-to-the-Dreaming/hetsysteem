@@ -1,7 +1,9 @@
+// Game
 import { prepareMenu } from './service.js';
 
 //===============================================================================================//
 
+// Menu
 export async function showMenu(req, res) {
 	const { user, world } = req.session;
 	

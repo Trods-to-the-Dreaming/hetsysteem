@@ -1,17 +1,20 @@
+// Utils
 import knex from '#utils/db.js';
 
 //===============================================================================================//
 
-export const url = {
+export const URL = {
 	key: 'trade',
 	url: '/game/world/turn/trade'
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Load
 export async function loadActions({ characterId,
 									trx = knex }) {
 	
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Save
 export async function saveActions({ characterId,
 									actions,
 									trx = knex }) {
@@ -20,7 +23,8 @@ export async function saveActions({ characterId,
 	
 	
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Process
 export async function processActions(trx) {
 	
 }

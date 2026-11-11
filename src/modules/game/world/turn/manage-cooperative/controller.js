@@ -1,18 +1,22 @@
+// Game
 import { GameError } from '#modules/game/error.js';
-//-----------------------------------------------------------------------------------------------//
+
+// Manage cooperative
 import { 
 	reserveCooperativeName,
-	cancelCooperativeName,
+	cancelCooperativeReservation,
 	getCooperative,
 	getCharacter
 } from './service.js';
 
 //===============================================================================================//
 
+// Manage cooperative
 export function showManageCooperative(req, res) {
 	return res.render('game/world/turn/manage-cooperative');
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Reserve cooperative name
 export async function handleReserveCooperativeName(req, res) {
 	const { user, world } = req.session;
 	const { cooperativeName } = req.validatedData;
@@ -36,13 +40,12 @@ export async function handleReserveCooperativeName(req, res) {
 	}
 }
 
-
-//-----------------------------------------------------------------------------------------------//
-export async function handleCancelCooperativeName(req, res) {
+// Cancel cooperative reservation
+export async function handleCancelCooperativeReservation(req, res) {
 	const { user, world } = req.session;
 	const { cooperativeId } = req.validatedData;
 	
-	await cancelCooperativeName({ 
+	await cancelCooperativeReservation({ 
 		userId: user.id, 
 		worldId: world.id, 
 		cooperativeId
@@ -50,7 +53,8 @@ export async function handleCancelCooperativeName(req, res) {
 	
 	return res.json({});
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Get cooperative
 export async function handleGetCooperative(req, res) {
 	const { world } = req.session;
 	const { cooperativeName } = req.validatedData;
@@ -72,7 +76,8 @@ export async function handleGetCooperative(req, res) {
 		throw err;
 	}
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Get character
 export async function handleGetCharacter(req, res) {
 	const { world } = req.session;
 	const { firstName, lastName } = req.validatedData;

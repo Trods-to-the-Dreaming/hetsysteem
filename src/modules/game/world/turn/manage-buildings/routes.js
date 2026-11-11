@@ -1,50 +1,59 @@
+// Third party
 import express from 'express';
-//-----------------------------------------------------------------------------------------------//
+
+// Middleware
 import { requireLogin } from '#middleware/auth.js';
 import { requireValidation } from '#middleware/validate.js';
-//-----------------------------------------------------------------------------------------------//
+
+// Game
 import { 
-	limitReserveNameRate,
+	limitGameActionsRate,
 	requireWorldEntered,
 	requireCanPlayTurn
 } from '#modules/game/middleware.js';
-//-----------------------------------------------------------------------------------------------//
+
+// Manage buildings
 import {
 	reserveBuildingNameSchema,
-	cancelBuildingNameSchema
+	cancelBuildingReservationSchema
 } from './validation.js';
+
 import {
 	showManageBuildings,
 	handleReserveBuildingName,
-	handleCancelBuildingName
+	handleCancelBuildingReservation
 } from './controller.js';
 
 //===============================================================================================//
 
 const router = express.Router();
-//-----------------------------------------------------------------------------------------------//
+
+// Manage buildings
 router.get('/',
 	requireLogin,
 	requireWorldEntered,
 	requireCanPlayTurn,
 	showManageBuildings
 );
-//-----------------------------------------------------------------------------------------------//
+
+// Reserve building name
 router.post('/reserve-building-name',
-	limitReserveNameRate,
+	limitGameActionsRate,
 	requireLogin,
 	requireWorldEntered,
 	requireCanPlayTurn,
 	requireValidation(reserveBuildingNameSchema),
 	handleReserveBuildingName
 );
-//-----------------------------------------------------------------------------------------------//
-router.post('/cancel-building-name',
+
+// Cancel building reservation
+router.post('/cancel-building-reservation',
+	limitGameActionsRate,
 	requireLogin,
 	requireWorldEntered,
 	requireCanPlayTurn,
-	requireValidation(cancelBuildingNameSchema),
-	handleCancelBuildingName
+	requireValidation(cancelBuildingReservationSchema),
+	handleCancelBuildingReservation
 );
 
 //===============================================================================================//

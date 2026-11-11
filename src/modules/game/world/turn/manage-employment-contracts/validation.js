@@ -1,33 +1,36 @@
+// Third party
 import { z } from 'zod';
-//-----------------------------------------------------------------------------------------------//
+
+// Utils
 import { uniqueArray } from '#utils/validation.js'
 
 //===============================================================================================//
 
+// Helper schema's
 const resignActionSchema = z.strictObject({
 	employmentContractId: z.coerce.number().int().positive()
 });
-//-----------------------------------------------------------------------------------------------//
+
 const applyActionSchema = z.strictObject({
 	jobId: z.coerce.number().int().positive(),
 	workingHours: z.coerce.number().int().positive(),
 	minHourlyWage: z.coerce.number().int().positive()
 });
-//-----------------------------------------------------------------------------------------------//
+
 const dismissActionSchema = z.strictObject({
 	employmentContractId: z.coerce.number().int().positive()
 });
-//-----------------------------------------------------------------------------------------------//
+
 const recruitActionSchema = z.strictObject({
 	companyId: z.coerce.number().int().positive(),
 	workingHours: z.coerce.number().int().positive(),
 	maxHourlyWage: z.coerce.number().int().positive()
 });
-//-----------------------------------------------------------------------------------------------//
+
 const closeActionSchema = z.strictObject({
 	selfEmploymentContractId: z.coerce.number().int().positive()
 });
-//-----------------------------------------------------------------------------------------------//
+
 const startActionSchema = z.strictObject({
 	companyId: z.coerce.number().int().positive(),
 	workingHours: z.coerce.number().int().positive()
@@ -35,6 +38,7 @@ const startActionSchema = z.strictObject({
 
 //===============================================================================================//
 
+// Manage employment contracts
 export const manageEmploymentContractsSchema = z.strictObject({
 	resignActions: uniqueArray({ 
 			schema: resignActionSchema, 

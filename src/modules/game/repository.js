@@ -1,7 +1,9 @@
+// Utils
 import knex from '#utils/db.js';
 
 //===============================================================================================//
 
+// Worlds
 export function findWorld({ worldId,
 							trx = knex }) {
 	return trx('worlds')
@@ -9,7 +11,8 @@ export function findWorld({ worldId,
 		.where({ id: worldId })
 		.first();
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Characters
 export function countCharacters({ worldId,
 								  trx = knex }) {
 	return trx('characters')
@@ -17,7 +20,7 @@ export function countCharacters({ worldId,
 		.count({ nCharacters: '*' })
 		.first();
 }
-//-----------------------------------------------------------------------------------------------//
+
 export function findCharacter({ userId,
 								worldId,
 								trx = knex }) {
@@ -29,7 +32,8 @@ export function findCharacter({ userId,
 		})
 		.first();
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Character states
 export function hasCharacterState({ characterId, 
 									trx = knex }) {
 	return trx('character_states')

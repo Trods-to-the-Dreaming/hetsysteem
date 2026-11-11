@@ -21,8 +21,6 @@ export const ACCOUNT_ERROR = Object.freeze({
 	}
 });
 
-//===============================================================================================//
-
 export class AccountError extends Error {
 	constructor({ status, code, message }) {
 		super(message);

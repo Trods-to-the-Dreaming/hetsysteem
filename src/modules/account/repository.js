@@ -1,7 +1,9 @@
+// Utils
 import knex from '#utils/db.js';
 
 //===============================================================================================//
 
+// Users
 export function findUserById({ userId,
 							   trx = knex }) {
 	return trx('users')
@@ -14,7 +16,7 @@ export function findUserById({ userId,
 		.where({ id: userId })
 		.first();
 }
-//-----------------------------------------------------------------------------------------------//
+
 export function findUserByName({ username,
 							     trx = knex }) {
 	return trx('users')
@@ -27,19 +29,7 @@ export function findUserByName({ username,
 		.where({ name: username })
 		.first();
 }
-//-----------------------------------------------------------------------------------------------//
-export function lockInvitation({ invitationToken,
-								 trx }) {
-	return trx('invitations')
-        .select({
-			id: 'id',
-			status: 'status'
-		})
-		.where({ token: invitationToken })
-        .forUpdate()
-        .first();
-}
-//-----------------------------------------------------------------------------------------------//
+
 export function insertUser({ username,
 							 hashedPassword,
 							 invitationId,
@@ -51,28 +41,14 @@ export function insertUser({ username,
 			invitation_id: invitationId
 		});
 }
-//-----------------------------------------------------------------------------------------------//
+
 export function deleteUser({ userId,
 							 trx = knex }) {
 	return trx('users')
 		.where({ id: userId })
 		.del();
 }
-//-----------------------------------------------------------------------------------------------//
-export function insertTurns({ userId, 
-							  trx = knex }) {
-	return trx('worlds')
-		.select('id')
-		.then((worlds) => {
-			return trx('turns').insert(
-				worlds.map((world) => ({
-					user_id: userId,
-					world_id: world.id
-				}))
-			);
-		});
-}
-//-----------------------------------------------------------------------------------------------//
+
 export function updateUsername({ userId, 
 								 newUsername,
 								 trx = knex }) {
@@ -80,7 +56,7 @@ export function updateUsername({ userId,
 		.where({ id: userId })
 		.update({ name: newUsername });
 }
-//-----------------------------------------------------------------------------------------------//
+
 export function updatePassword({ userId, 
 								 hashedNewPassword,
 								 trx = knex }) {
@@ -88,7 +64,20 @@ export function updatePassword({ userId,
 		.where({ id: userId })
 		.update({ hashed_password: hashedNewPassword });
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Invitations
+export function lockInvitation({ invitationToken,
+								 trx }) {
+	return trx('invitations')
+        .select({
+			id: 'id',
+			status: 'status'
+		})
+		.where({ token: invitationToken })
+        .forUpdate()
+        .first();
+}
+
 export function updateInvitation({ invitationId,
 								   status,
 								   usedAt,
@@ -105,4 +94,19 @@ export function updateInvitation({ invitationId,
 	return trx('invitations')
 		.where({ id: invitationId })
 		.update(update);
+}
+
+//Turns
+export function insertTurns({ userId, 
+							  trx = knex }) {
+	return trx('worlds')
+		.select('id')
+		.then((worlds) => {
+			return trx('turns').insert(
+				worlds.map((world) => ({
+					user_id: userId,
+					world_id: world.id
+				}))
+			);
+		});
 }

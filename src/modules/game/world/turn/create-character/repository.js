@@ -1,7 +1,9 @@
+// Utils
 import knex from '#utils/db.js';
 
 //===============================================================================================//
 
+// Worlds
 export function lockWorld({ worldId,
 							trx = knex }) {
 	return trx('worlds')
@@ -10,8 +12,9 @@ export function lockWorld({ worldId,
 		.forUpdate()
 		.first();
 }
-//-----------------------------------------------------------------------------------------------//
-export function lockCharacter({ userId,
+
+// Characters
+export function findCharacter({ userId,
 								worldId,
 								trx = knex }) {
 	return trx('characters')
@@ -20,10 +23,9 @@ export function lockCharacter({ userId,
 			user_id: userId,
 			world_id: worldId
 		})
-		.forUpdate()
 		.first();
 }
-//-----------------------------------------------------------------------------------------------//
+
 export function countCharacters({ worldId,
 								  trx = knex }) {
 	return trx('characters')
@@ -31,7 +33,7 @@ export function countCharacters({ worldId,
 		.count({ nCharacters: '*' })
 		.first();
 }
-//-----------------------------------------------------------------------------------------------//
+
 export function insertCharacter({ userId,
 								  worldId,
 								  firstName,
@@ -44,7 +46,7 @@ export function insertCharacter({ userId,
 			last_name: lastName
 		});
 }
-//-----------------------------------------------------------------------------------------------//
+
 export function updateCharacter({ characterId,
 								  firstName,
 								  lastName,
@@ -56,7 +58,25 @@ export function updateCharacter({ characterId,
 			last_name: lastName
 		});
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Character states
+export function insertCharacterState({ characterId, 
+									   jobPreference1Id, 
+									   jobPreference2Id, 
+									   jobPreference3Id, 
+									   recreationPreferenceId, 
+									   trx = knex }) {
+    return trx('character_states')
+        .insert({
+            character_id: characterId,
+            job_preference_1_id: jobPreference1Id,
+            job_preference_2_id: jobPreference2Id,
+            job_preference_3_id: jobPreference3Id,
+            recreation_preference_id: recreationPreferenceId
+        });
+}
+
+// Create character actions
 export function findCreateCharacterAction({ characterId,
 											trx = knex }) {
     return trx('create_character_actions')
@@ -69,7 +89,7 @@ export function findCreateCharacterAction({ characterId,
 		.where({ character_id: characterId })
 		.first();
 }
-//-----------------------------------------------------------------------------------------------//
+
 export function upsertCreateCharacterAction({ characterId, 
 											  jobPreference1Id, 
 											  jobPreference2Id, 
@@ -92,7 +112,7 @@ export function upsertCreateCharacterAction({ characterId,
 			recreation_preference_id: recreationPreferenceId
 		});
 }
-//-----------------------------------------------------------------------------------------------//
+
 export function listCreateCharacterActions(trx = knex) {
 	return trx('create_character_actions')
 		.select({
@@ -103,26 +123,10 @@ export function listCreateCharacterActions(trx = knex) {
 			recreationPreferenceId: 'recreation_preference_id'
 		});
 }
-//-----------------------------------------------------------------------------------------------//
+
 export function deleteCreateCharacterAction({ characterId,
 											  trx = knex }) {
 	return trx('create_character_actions')
 		.where({ character_id: characterId })
 		.del();
-}
-//-----------------------------------------------------------------------------------------------//
-export function insertCharacterState({ characterId, 
-									   jobPreference1Id, 
-									   jobPreference2Id, 
-									   jobPreference3Id, 
-									   recreationPreferenceId, 
-									   trx = knex }) {
-    return trx('character_states')
-        .insert({
-            character_id: characterId,
-            job_preference_1_id: jobPreference1Id,
-            job_preference_2_id: jobPreference2Id,
-            job_preference_3_id: jobPreference3Id,
-            recreation_preference_id: recreationPreferenceId
-        });
 }

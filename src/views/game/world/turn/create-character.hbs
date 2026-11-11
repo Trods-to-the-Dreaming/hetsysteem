@@ -13,7 +13,9 @@ await turn.phase.checkAccess('createCharacter');
 
 <form id="phase-form" class="d-none">
 	<h1>Personage aanmaken</h1>
-
+	
+	<h2>🏷️ Naam</h2>
+	
 	<div class="mt-md stack">
 		<div>
 			<label for="first-name-input" class="form-label">
@@ -28,7 +30,11 @@ await turn.phase.checkAccess('createCharacter');
 			</label>
 			<input id="last-name-input" class="form-control" type="text" required>
 		</div>
-		
+	</div>
+	
+	<h2>⭐️ Voorkeuren</h2>
+	
+	<div class="mt-md stack">
 		<div>
 			<label for="job-preference-1-select" class="form-label">
 				Jobvoorkeur (★★★):
@@ -73,10 +79,23 @@ let constants;
 let character;
 let actions;
 //-----------------------------------------------------------------------------------------------//
-document.addEventListener('DOMContentLoaded', () => {
-	turn.phase.initialize();
+document.addEventListener('DOMContentLoaded', async () => {
+	await turn.phase.initialize();
 });
 //===============================================================================================//
+turn.phase.reset = function() {
+	actions = {
+		jobPreferences: [
+			{ id: null },
+			{ id: null },
+			{ id: null }
+		],
+		recreationPreference: {	id: null }
+	}
+
+	turn.storage.save({ key: 'phaseActions.createCharacterActions', value: actions });
+}
+//-----------------------------------------------------------------------------------------------//
 turn.phase.load = function() {
 	constants = turn.storage.loadNamespace('constants');
 	character = turn.storage.loadNamespace('character');
@@ -112,7 +131,7 @@ turn.phase.updateUI = function() {
 turn.phase.confirm = async function () {
 	const character = await reserveCharacterName();
 	
-	if(!character)
+	if (!character)
 		return false;
 	
 	elements.firstName.value = character.firstName;

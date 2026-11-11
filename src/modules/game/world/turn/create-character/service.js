@@ -1,35 +1,41 @@
+// Utils
 import knex from '#utils/db.js';
 import { BadRequestError } from '#utils/errors.js';
-//-----------------------------------------------------------------------------------------------//
+
+// Game
 import { 
 	GAME_ERROR,
 	GameError 
 } from '#modules/game/error.js';
-//-----------------------------------------------------------------------------------------------//
+import { lockTurn } from '#modules/game/world/turn/repository.js';
+
+// Create character
 import {
 	lockWorld,
-	lockCharacter,
+	findCharacter,
 	countCharacters,
 	insertCharacter,
 	updateCharacter,
+	insertCharacterState,
 	findCreateCharacterAction,
 	upsertCreateCharacterAction,
 	listCreateCharacterActions,
-	deleteCreateCharacterAction,
-	insertCharacterState
+	deleteCreateCharacterAction
 } from './repository.js';
 
 //===============================================================================================//
 
+// Messages
 const MSG_INVALID_CREATE_CHARACTER = 'Ongeldige create character'
 
 //===============================================================================================//
 
-export const url = {
+export const URL = {
 	key: 'createCharacter',
 	url: '/game/world/turn/create-character'
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Load
 export async function loadActions({ characterId,
 									trx }) {
 	const action = (characterId === null)
@@ -45,7 +51,8 @@ export async function loadActions({ characterId,
 		recreationPreference: {	id: action?.recreationPreferenceId ?? null }
 	};
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Save
 export async function saveActions({ characterId, 
 									actions,
 									trx }) {
@@ -71,7 +78,8 @@ export async function saveActions({ characterId,
 		throw err;
 	}
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Process
 export async function processActions(trx) {
 	const actions = await listCreateCharacterActions(trx);
 	for (const action of actions) {
@@ -99,14 +107,19 @@ export async function processActions(trx) {
 	}
 }
 
-//===============================================================================================//
-
+// Reserve character name
 export async function reserveCharacterName({ userId, 
 											 worldId, 
 											 firstName,
 											 lastName }) {
 	return knex.transaction(async (trx) => {
-		const character = await lockCharacter({ 
+		await lockTurn({
+            userId,
+            worldId,
+            trx
+        });
+		
+		const character = await findCharacter({ 
 			userId, 
 			worldId,
 			trx 

@@ -1,16 +1,20 @@
+// Game
 import { 
 	GAME_ERROR,
 	GameError 
 } from '#modules/game/error.js';
-//-----------------------------------------------------------------------------------------------//
+
+// Create character
 import { reserveCharacterName } from './service.js';
 
 //===============================================================================================//
 
+// Create character
 export async function showCreateCharacter(req, res) {
 	return res.render('game/world/turn/create-character');
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Reserve character name
 export async function handleReserveCharacterName(req, res) {
 	const { user, world } = req.session;
 	const { firstName, lastName } = req.validatedData;
@@ -40,7 +44,8 @@ export async function handleReserveCharacterName(req, res) {
 		throw err;
 	}
 }
-//-----------------------------------------------------------------------------------------------//
+
+// No new characters
 export function showNoNewCharacters(req, res) {
 	return res.render('game/world/turn/create-character/no-new-characters');
 }

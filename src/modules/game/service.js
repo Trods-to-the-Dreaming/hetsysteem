@@ -1,3 +1,4 @@
+// Game
 import { 
 	findWorld,
 	countCharacters,
@@ -7,6 +8,7 @@ import {
 
 //===============================================================================================//
 
+// Character creation checks
 export async function canCreateCharacter({ userId, 
 										   worldId }) {
 	const world = await findWorld({ worldId });
@@ -26,7 +28,7 @@ export async function canCreateCharacter({ userId,
 		await hasCharacterState({ characterId: character.id })
 	);
 }
-//-----------------------------------------------------------------------------------------------//
+
 export async function isCharacterCreated({ userId, 
 										   worldId }) {
 	const character = await findCharacter({

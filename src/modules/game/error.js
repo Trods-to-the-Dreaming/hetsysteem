@@ -31,8 +31,6 @@ export const GAME_ERROR = Object.freeze({
 	}
 });
 
-//===============================================================================================//
-
 export class GameError extends Error {
 	constructor({ status, code, message }) {
 		super(message);

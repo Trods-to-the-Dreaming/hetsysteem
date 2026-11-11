@@ -1,7 +1,9 @@
+// Utils
 import knex from '#utils/db.js';
 
 //===============================================================================================//
 
+// Character states
 export function findCharacterState({ userId,
 									 worldId,
 									 trx = knex }) {
@@ -33,7 +35,8 @@ export function findCharacterState({ userId,
 		})
 		.first();
 };
-//-----------------------------------------------------------------------------------------------//
+
+// Worlds
 export function findWorld({ worldId,
 							trx = knex }) {
 	return trx('worlds')

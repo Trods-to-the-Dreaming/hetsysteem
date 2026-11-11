@@ -1,7 +1,9 @@
+// Utils
 import knex from '#utils/db.js';
 
 //===============================================================================================//
 
+// Worlds
 export function listWorlds(trx = knex) {
 	return trx('worlds')
 		.select({
@@ -11,7 +13,7 @@ export function listWorlds(trx = knex) {
 		})
 		.orderBy('id');
 }
-//-----------------------------------------------------------------------------------------------//
+
 export function findWorld({ worldId, 
 							trx = knex }) {
 	return trx('worlds')

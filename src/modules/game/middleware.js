@@ -1,5 +1,7 @@
+// Third party
 import rateLimit from 'express-rate-limit';
-//-----------------------------------------------------------------------------------------------//
+
+// Game
 import { 
 	canCreateCharacter,
 	isCharacterCreated
@@ -7,30 +9,16 @@ import {
 
 //===============================================================================================//
 
-export const limitLoadTurnRate = rateLimit({
+// Rate limiters
+export const limitGameActionsRate = rateLimit({
 	windowMs: 60 * 1000,
 	max: 30,
 	standardHeaders: true,
 	legacyHeaders: false,
 	keyGenerator: (req) => String(req.session.user.id)
 });
-//-----------------------------------------------------------------------------------------------//
-export const limitSaveTurnRate = rateLimit({
-	windowMs: 60 * 1000,
-	max: 30,
-	standardHeaders: true,
-	legacyHeaders: false,
-	keyGenerator: (req) => String(req.session.user.id)
-});
-//-----------------------------------------------------------------------------------------------//
-export const limitReserveNameRate = rateLimit({
-	windowMs: 60 * 1000,
-	max: 30,
-	standardHeaders: true,
-	legacyHeaders: false,
-	keyGenerator: (req) => String(req.session.user.id)
-});
-//-----------------------------------------------------------------------------------------------//
+
+// Authorization
 export function requireWorldEntered(req, res, next) {
 	const { world } = req.session;
 	
@@ -41,12 +29,12 @@ export function requireWorldEntered(req, res, next) {
 	
 	return res.redirect('/game/enter-world');
 }
-//-----------------------------------------------------------------------------------------------//
+
 export async function requireCanPlayTurn(req, res, next) {
 	const { user, world } = req.session;
 	const [
-		hasCharacter, 
-		mayCreateCharacter
+		characterCreated, 
+		createCharacterPossible
 	] = await Promise.all([
 		isCharacterCreated({ 
 			userId: user.id, 
@@ -58,12 +46,12 @@ export async function requireCanPlayTurn(req, res, next) {
 		})
 	]);
 	
-	if (hasCharacter || mayCreateCharacter) 
+	if (characterCreated || createCharacterPossible) 
 		return next();
 	
 	return res.redirect('/game/world/menu');
 }
-//-----------------------------------------------------------------------------------------------//
+
 export async function requireCharacterCreated(req, res, next) {
 	const { user, world } = req.session;
 	const hasCharacter = await isCharacterCreated({ 
@@ -76,7 +64,7 @@ export async function requireCharacterCreated(req, res, next) {
 	
 	return res.redirect('/game/world/menu');
 }
-//-----------------------------------------------------------------------------------------------//
+
 export function requireToken(req, res, next) {
 	const auth = req.headers.authorization;
 

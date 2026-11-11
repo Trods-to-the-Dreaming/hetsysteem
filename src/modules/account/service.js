@@ -1,11 +1,15 @@
+// Third party
 import bcrypt from 'bcrypt';
-//-----------------------------------------------------------------------------------------------//
+
+// Utils
 import knex from '#utils/db.js';
-//-----------------------------------------------------------------------------------------------//
+
+// Account
 import { 
 	ACCOUNT_ERROR,
 	AccountError 
 } from './error.js';
+
 import {
 	findUserById,
 	findUserByName,
@@ -20,6 +24,7 @@ import {
 
 //===============================================================================================//
 
+// Login
 export async function login({ username, 
 							  password }) {
 	const user = await findUserByName({ username });
@@ -34,7 +39,8 @@ export async function login({ username,
 
 	return user;
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Register
 export function register({ username, 
 						   password,
 						   invitationToken }) {
@@ -84,7 +90,8 @@ export function register({ username,
 		return user;
 	});
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Deregister
 export function deregister(userId) {
 	return knex.transaction(async (trx) => {
 		const user = await findUserById({
@@ -105,7 +112,8 @@ export function deregister(userId) {
 		});
 	});
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Change username
 export async function changeUsername({ userId,
 									   newUsername,
 									   password }) {
@@ -128,7 +136,8 @@ export async function changeUsername({ userId,
 		throw err;
 	}
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Change password
 export async function changePassword({ userId, 
 									   newPassword,
 									   password }) {

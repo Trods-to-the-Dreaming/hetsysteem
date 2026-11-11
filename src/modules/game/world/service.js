@@ -1,3 +1,4 @@
+// Game
 import { 
 	canCreateCharacter,
 	isCharacterCreated
@@ -5,6 +6,7 @@ import {
 
 //===============================================================================================//
 
+// Menu
 export async function prepareMenu({ userId, 
 									worldId }) {
 	const [ 

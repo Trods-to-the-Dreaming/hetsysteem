@@ -1,7 +1,9 @@
+// Utils
 import knex from '#utils/db.js';
 
 //===============================================================================================//
 
+// Product types
 export function listProductTypes(trx = knex) {
 	return trx('product_types')
 		.select({
@@ -10,7 +12,8 @@ export function listProductTypes(trx = knex) {
 		})
 		.orderBy('id');
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Recreation types
 export function listRecreationTypes(trx = knex) {
 	return trx('recreation_types as r')
 		.select({
@@ -20,7 +23,8 @@ export function listRecreationTypes(trx = knex) {
 		.innerJoin('product_types as p', 'r.product_type_id', 'p.id')
 		.orderBy('id');
 };
-//-----------------------------------------------------------------------------------------------//
+
+// Building types
 export function listBuildingTypes(trx = knex) {
 	return trx('building_types')
 		.select({
@@ -31,7 +35,8 @@ export function listBuildingTypes(trx = knex) {
 		})
 		.orderBy('id');
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Job types
 export function listJobTypes(trx = knex) {
 	return trx('building_types')
 		.select({
@@ -40,7 +45,20 @@ export function listJobTypes(trx = knex) {
 		})
 		.orderBy('id');
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Turns
+export function lockTurn({ userId,
+						   worldId,
+						   trx = knex }) {
+	return trx('turns')
+		.where({
+			user_id: userId,
+			world_id: worldId
+		})
+		.forUpdate()
+		.first();
+}
+
 export function findTurn({ userId, 
 						   worldId, 
 						   trx = knex }) {
@@ -52,7 +70,7 @@ export function findTurn({ userId,
 		})
 		.first();
 };
-//-----------------------------------------------------------------------------------------------//
+
 export function updateTurn({ userId, 
 						     worldId, 
 						     trx = knex }) {
@@ -63,7 +81,8 @@ export function updateTurn({ userId,
 		})
 		.update({ is_saved: true });
 };
-//-----------------------------------------------------------------------------------------------//
+
+// Characters
 export function findCharacter({ userId, 
 								worldId, 
 								trx = knex }) {
@@ -79,7 +98,8 @@ export function findCharacter({ userId,
 		})
 		.first();
 };
-//-----------------------------------------------------------------------------------------------//
+
+// Character states
 export function findCharacterState({ characterId,
 									 trx = knex }) {
 	return trx('character_states')
@@ -90,7 +110,8 @@ export function findCharacterState({ characterId,
 		.where({ 'character_id': characterId })
 		.first();
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Products
 export function findProducts({ characterId,
 							   trx = knex }) {
 	return trx('products')
@@ -101,7 +122,8 @@ export function findProducts({ characterId,
 		.where({ 'owner_id': characterId })
 		.orderBy('product_type_id');
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Buildings
 export function findBuildings({ characterId,
 								trx = knex }) {
 	return trx('building_states as bs')
@@ -115,7 +137,7 @@ export function findBuildings({ characterId,
 		.where({ 'b.owner_id': characterId })
 		.orderBy('bs.building_type_id');
 }
-//-----------------------------------------------------------------------------------------------//
+
 export function findReservedBuildings({ characterId,
 										trx = knex }) {
 	return trx('buildings as b')
@@ -130,7 +152,7 @@ export function findReservedBuildings({ characterId,
 		.where({ 'b.owner_id': characterId })
 		.orderBy('b.name');
 }
-//-----------------------------------------------------------------------------------------------//
+
 export function findConstructionSites({ characterId,
 										trx = knex }) {
 	return trx('construction_sites as cs')
@@ -144,7 +166,35 @@ export function findConstructionSites({ characterId,
 		.where({ 'b.owner_id': characterId })
 		.orderBy('cs.target_building_type_id');
 }
-//-----------------------------------------------------------------------------------------------//
+
+export function insertBuilding({ characterId, 
+								 worldId, 
+								 buildingName, 
+								 trx = knex }) {
+	return trx('buildings')
+		.insert({ 
+			owner_id: characterId, 
+			world_id: worldId, 
+			name: buildingName
+		});
+}
+
+export function deleteUnreferencedBuildings({ ownerId,
+											  trx = knex }) {
+	return trx('buildings')
+		.where({ owner_id: ownerId })
+		.whereNotIn('id', function () {
+			this.select('building_id')
+				.from('building_states');
+		})
+		.whereNotIn('id', function () {
+			this.select('building_id')
+				.from('construct_actions');
+		})
+		.del();
+}
+
+// Employment contracts
 export function findEmployeeContracts({ characterId,
 										trx = knex }) {
 	return trx('employment_contracts as ec')
@@ -160,7 +210,7 @@ export function findEmployeeContracts({ characterId,
 		.innerJoin('characters as c', 'cb.character_id', 'c.id')
 		.where({ 'ec.employee_id': characterId });
 }
-//-----------------------------------------------------------------------------------------------//
+
 export function findEmployerContracts({ characterId, 
 										trx = knex }) {
 	return trx('employment_contracts as ec')
@@ -176,7 +226,7 @@ export function findEmployerContracts({ characterId,
 		.innerJoin('characters as c', 'ec.employee_id', 'c.id')
 		.where({ 'b.owner_id': characterId })
 }
-//-----------------------------------------------------------------------------------------------//
+
 export function findSelfEmploymentContracts({ characterId, 
 											  trx = knex }) {
 	return trx('self_employment_contracts as sec')
@@ -188,7 +238,8 @@ export function findSelfEmploymentContracts({ characterId,
 		.innerJoin('buildings as b', 'sec.workplace_id', 'b.id')
 		.where({ 'b.owner_id': characterId })
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Rental agreements
 export function findTenantAgreements({ characterId, 
 									   trx = knex }) {
 	return trx('rental_agreements as ra')
@@ -203,7 +254,7 @@ export function findTenantAgreements({ characterId,
 		.innerJoin('characters as c', 'b.owner_id', 'c.id')
 		.where({ 'ra.tenant_id': characterId });
 }
-//-----------------------------------------------------------------------------------------------//
+
 export function findLandlordAgreements({ characterId, 
 										 trx = knex }) {
 	return trx('rental_agreements as ra')
@@ -218,7 +269,8 @@ export function findLandlordAgreements({ characterId,
 		.innerJoin('characters as c', 'ra.tenant_id', 'c.id')
 		.where({ 'b.owner_id': characterId })
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Cooperatives
 export function findCooperative({ characterId, 
 								  trx = knex }) {
 	return trx('memberships as m')
@@ -242,20 +294,23 @@ export function findCooperative({ characterId,
 		.where({ 'm.member_id': characterId })
 		.first();
 }
-//-----------------------------------------------------------------------------------------------//
-export function insertBuilding({ characterId, 
-								 worldId, 
-								 buildingName, 
-								 trx = knex }) {
-	return trx('buildings')
-		.insert({ 
-			owner_id: characterId, 
-			world_id: worldId, 
-			name: buildingName
-		});
+
+export function deleteUnreferencedCooperatives({ founderId, 
+												 trx = knex }) {
+	return trx('cooperatives')
+		.where({ founder_id: founderId })
+		.whereNotIn('id', function () {
+			this.select('cooperative_id')
+				.from('cooperative_states');
+		})
+		.whereNotIn('id', function () {
+			this.select('cooperative_id')
+				.from('found_actions');
+		})
+		.del();
 }
-//-----------------------------------------------------------------------------------------------//
-export function deleteUnusedBuilding({ buildingId,
+
+/*export function deleteUnusedBuilding({ buildingId,
 									   characterId,
 									   trx = knex }) {
 	return trx('buildings')
@@ -273,7 +328,7 @@ export function deleteUnusedBuilding({ buildingId,
 		})
 		.del();
 }
-//-----------------------------------------------------------------------------------------------//
+
 export function deleteAllUnusedBuildings({ characterId,
 										   trx = knex }) {
 	return trx('buildings')
@@ -288,7 +343,7 @@ export function deleteAllUnusedBuildings({ characterId,
 		})
 		.del();
 }
-//-----------------------------------------------------------------------------------------------//
+
 export function deleteUnusedCooperative({ characterId,
 										  trx = knex }) {
 	return trx('cooperatives')
@@ -302,13 +357,13 @@ export function deleteUnusedCooperative({ characterId,
 				.from('found_actions');
 		})
 		.del();
-}
-//-----------------------------------------------------------------------------------------------//
+}*/
+
 export function startProcessActions(trx = knex) {
 	return trx('cron_process_actions')
 		.insert({ status: 'running' });
 }
-//-----------------------------------------------------------------------------------------------//
+
 export async function finishProcessActions({ runId, 
 											 status, 
 											 errorMessage = null, 

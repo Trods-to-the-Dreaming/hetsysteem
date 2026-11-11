@@ -8,8 +8,15 @@ turn.phase = {
 //-----------------------------------------------------------------------------------------------//
 	disabled: true,
 //-----------------------------------------------------------------------------------------------//
-	initialize() {
+	async initialize() {
 		this.addElements();
+		
+		turn.resetFromPhaseIndex = turn.storage.load('resetFromPhaseIndex');
+		if (turn.resetFromPhaseIndex === this.index) {
+			await this.reset();
+			turn.storage.save({ key: 'resetFromPhaseIndex', value: this.index + 1 });
+		}
+		
 		this.load();
 		this.show();
 	},
@@ -195,16 +202,15 @@ turn.phase = {
 	},
 //-----------------------------------------------------------------------------------------------//
 	async handleConfirm() {
-		if (this.confirm) {
-			const ok = await this.confirm();
+		const ok = await this.confirm();
 
-			if (!ok)
-				return;
-		}
+		if (!ok)
+			return;
 		
 		this.save();
 		turn.storage.save({ key: 'currentPhaseIndex', value: this.index + 1 });
-		
+		turn.storage.save({ key: 'resetFromPhaseIndex', value: this.index + 1 });
+
 		turn.handleNext();
 	}
 //-----------------------------------------------------------------------------------------------//
@@ -220,8 +226,8 @@ turn.handleLoad = async function() {
 		this.currentPhaseIndex = this.storage.load('currentPhaseIndex');
 		
 		const targetIndex = turn.currentPhaseIndex < turn.phaseURLs.length
-			? turn.currentPhaseIndex	// Not all phases have been confirmed yet
-			: 0; 						// All phases have been confirmed yet
+			? turn.currentPhaseIndex	// Not all phases are confirmed
+			: 0; 						// All phases are confirmed
 		
 		location.replace(turn.phaseURLs[targetIndex].url);
 		return;
@@ -251,6 +257,7 @@ turn.handleLoad = async function() {
 	const isSaved = json.turn.isSaved;
 	
 	const currentPhaseIndex = isSaved ? phaseURLs.length : 0;
+	const resetFromPhaseIndex = currentPhaseIndex;
 	
 	this.storage.save({ key: 'type', value: type });
 	this.storage.saveNamespace({ namespace: 'constants', object: constants });
@@ -258,21 +265,21 @@ turn.handleLoad = async function() {
 	this.storage.saveNamespace({ namespace: 'phaseActions', object: phaseActions });
 	this.storage.save({ key: 'phaseURLs', value: phaseURLs });
 	this.storage.save({ key: 'currentPhaseIndex', value: currentPhaseIndex });
+	this.storage.save({ key: 'resetFromPhaseIndex', value: resetFromPhaseIndex });
 	this.storage.save({ key: 'isActive', value: true });
 
 	location.replace(phaseURLs[0].url);
 }
 //-----------------------------------------------------------------------------------------------//
 turn.handleSave = async function() {
-	if (this.phase.confirm) {
-		const ok = await this.phase.confirm();
+	const ok = await this.phase.confirm();
 
-		if (!ok)
-			return;
-	}
+	if (!ok)
+		return;
 	
 	this.phase.save();
 	this.storage.save({ key: 'currentPhaseIndex', value: this.phase.index + 1 });
+	this.storage.save({ key: 'resetFromPhaseIndex', value: this.phase.index + 1 });
 	
 	const phaseActions = this.storage.loadNamespace('phaseActions');
 	
@@ -362,11 +369,12 @@ turn.handleCloseNetworkError = function() {
 //===============================================================================================//
 
 function proceedEdit() {
-	for (let i = turn.phase.index + 1; i < turn.phaseURLs.length; i++) {
+	/*for (let i = turn.phase.index + 1; i < turn.phaseURLs.length; i++) {
 		const key = turn.phaseURLs[i].key;
 		turn.storage.remove(`phaseActions.${key}Actions`);
-	}
+	}*/
 	
+	turn.storage.save('resetFromPhaseIndex', turn.phase.index + 1);
 	turn.storage.save('currentPhaseIndex', turn.phase.index);
 	turn.currentPhaseIndex = turn.phase.index;
 	

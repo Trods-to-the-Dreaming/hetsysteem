@@ -1,23 +1,31 @@
+// Third party
 import express from 'express';
-//-----------------------------------------------------------------------------------------------//
+
+// Middleware
 import { requireLogin } from '#middleware/auth.js';
 import { requireValidation } from '#middleware/validate.js';
-//-----------------------------------------------------------------------------------------------//
+
+// Game
 import { 
-	limitLoadTurnRate,
-	limitSaveTurnRate,
+	limitGameActionsRate,
 	requireWorldEntered,
 	requireCanPlayTurn,
 	requireToken
 } from '#modules/game/middleware.js';
-//-----------------------------------------------------------------------------------------------//
-import { saveTurnSchema } from './validation.js';
+
+// Turn
+import { 
+	saveTurnSchema,
+	cancelTurnSchema
+} from './validation.js';
+
 import {
 	handleLoadTurn,
 	handleSaveTurn,
+	handleCancelTurn,
 	triggerProcessTurn
 } from './controller.js';
-//-----------------------------------------------------------------------------------------------//
+
 import createCharacterRouter 		   from './create-character/routes.js';
 import manageBuildingsRouter 		   from './manage-buildings/routes.js';
 import manageEmploymentContractsRouter from './manage-employment-contracts/routes.js';
@@ -32,29 +40,7 @@ import manageCooperativeRouter 	   	   from './manage-cooperative/routes.js';
 //===============================================================================================//
 
 const router = express.Router();
-//-----------------------------------------------------------------------------------------------//
-router.post('/load',
-	limitLoadTurnRate,
-	requireLogin,
-	requireWorldEntered,
-	requireCanPlayTurn,
-	handleLoadTurn
-);
-//-----------------------------------------------------------------------------------------------//
-router.post('/save',
-	limitSaveTurnRate,
-	requireLogin,
-	requireWorldEntered,
-	requireCanPlayTurn,
-	requireValidation(saveTurnSchema),
-	handleSaveTurn
-);
-//-----------------------------------------------------------------------------------------------//
-router.get('/process',
-	//requireToken,
-	triggerProcessTurn
-);
-//-----------------------------------------------------------------------------------------------//
+
 router.use('/create-character', 		   createCharacterRouter);
 router.use('/manage-buildings', 		   manageBuildingsRouter);
 router.use('/manage-employment-contracts', manageEmploymentContractsRouter);
@@ -65,6 +51,41 @@ router.use('/share', 					   shareRouter);
 router.use('/manage-time', 			   	   manageTimeRouter);
 router.use('/consume', 					   consumeRouter);
 router.use('/manage-cooperative', 		   manageCooperativeRouter);
+
+// Load turn
+router.post('/load',
+	limitGameActionsRate,
+	requireLogin,
+	requireWorldEntered,
+	requireCanPlayTurn,
+	handleLoadTurn
+);
+
+// Save turn
+router.post('/save',
+	limitGameActionsRate,
+	requireLogin,
+	requireWorldEntered,
+	requireCanPlayTurn,
+	requireValidation(saveTurnSchema),
+	handleSaveTurn
+);
+
+// Cancel turn
+router.post('/cancel',
+	limitGameActionsRate,
+	requireLogin,
+	requireWorldEntered,
+	requireCanPlayTurn,
+	requireValidation(cancelTurnSchema),
+	handleCancelTurn
+);
+
+// Process turn
+router.get('/process',
+	//requireToken,
+	triggerProcessTurn
+);
 
 //===============================================================================================//
 

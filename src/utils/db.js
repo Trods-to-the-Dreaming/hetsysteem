@@ -1,3 +1,4 @@
+// Third party
 import dotenv from 'dotenv';
 import path from 'path';
 import Knex from 'knex';
@@ -7,7 +8,7 @@ import Knex from 'knex';
 dotenv.config({ 
 	path: path.join(process.cwd(), '.env') 
 });
-//-----------------------------------------------------------------------------------------------//
+
 const knex = Knex({
 	client: 'mysql2',
 	connection: {

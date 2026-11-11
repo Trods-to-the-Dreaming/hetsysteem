@@ -1,5 +1,7 @@
+// Game
 import { YEARS_PER_TURN } from '#modules/game/rules.js';
-//-----------------------------------------------------------------------------------------------//
+
+// Character
 import {
 	findCharacterState,
 	findWorld
@@ -7,6 +9,7 @@ import {
 
 //===============================================================================================//
 
+// Character
 export async function prepareCharacter({ userId,
 										 worldId }) {
 	const [

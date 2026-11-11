@@ -1,3 +1,4 @@
+// Error
 export function showError(req, res) {
 	const { status } = req.params;
 

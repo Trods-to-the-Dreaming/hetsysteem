@@ -1,5 +1,7 @@
+// Utils
 import { saveSession } from '#utils/session.js';
-//-----------------------------------------------------------------------------------------------//
+
+// Enter world
 import { 
 	prepareEnterWorldOptions,
 	enterWorld
@@ -7,6 +9,7 @@ import {
 
 //===============================================================================================//
 
+// Enter world
 export async function showEnterWorld(req, res) {
 	delete req.session.world;
 	
@@ -14,7 +17,7 @@ export async function showEnterWorld(req, res) {
 	
 	return res.render('game/enter-world', enterWorldOptions );
 }
-//-----------------------------------------------------------------------------------------------//
+
 export async function handleEnterWorld(req, res) {
 	const { user } = req.session;
 	const formState = req.validatedData;

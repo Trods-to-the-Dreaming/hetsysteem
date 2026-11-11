@@ -1,55 +1,59 @@
+// Utils
 import knex from '#utils/db.js';
 import { BadRequestError } from '#utils/errors.js';
-//-----------------------------------------------------------------------------------------------//
+
+// Game
 import { 
 	GAME_ERROR,
 	GameError 
 } from '#modules/game/error.js';
-//-----------------------------------------------------------------------------------------------//
+import { lockTurn } from '#modules/game/world/turn/repository.js';
+
+// Manage buildings
 import {
-	findBuilding,
-	listDemolishActions,
-	listConstructActions,
-	findDemolishActions,
-	findConstructActions,
-	deleteConstructAction,
-	deleteDemolishActions,
-	deleteConstructActions,
-	insertDemolishActions,
-	insertConstructActions,
+	findBuildingType,
 	findCharacter,
 	findCharacterState,
-	findCharacterBuildingsWithState,
-	findCharacterBuildingsWithoutState,
-	deleteCharacterBuilding,
-	deleteUnusedCharacterBuilding,
-	insertCharacterBuildingState,
-	insertCharacterConstructionSite
+	findBuildingsWithState,
+	findBuildingsWithoutState,
+	deleteBuilding,
+	deleteUnreferencedBuilding,
+	insertBuildingState,
+	insertConstructionSite,
+	listDemolishActions,
+	findDemolishActions,
+	deleteDemolishActions,
+	insertDemolishActions,
+	listConstructActions,
+	findConstructActions,
+	deleteConstructAction,
+	deleteConstructActions,
+	insertConstructActions
 } from './repository.js';
 
 //===============================================================================================//
 
+// Messages
 const MSG_INVALID_DEMOLITION   = 'Dit gebouw kan niet worden gesloopt.';
 const MSG_INVALID_CONSTRUCTION = 'Dit gebouw kan niet worden geplaatst.';
 const MSG_INVALID_BUILDING	   = 'Dit type gebouw bestaat niet.';
 const MSG_NOT_ENOUGH_TILES	   = 'Er zijn onvoldoende vrije landtegels.';
 
-//===============================================================================================//
-
+// Process
 async function processDemolishActions(trx) {
 	const actions = await listDemolishActions(trx);
 	for (const action of actions) {
-		const { characterBuildingId } = action;
+		const { buildingId } = action;
 		
-		await deleteCharacterBuilding({
-			characterBuildingId,
+		await deleteBuilding({
+			buildingId,
 			trx
 		}); // CASCADE also deletes the action
 	}
 }
-//-----------------------------------------------------------------------------------------------//
+
 async function processConstructActions(trx) {
-	const { constructionSiteId } = await findBuilding({
+	const { constructionSiteId } = await findBuildingType({
 		slug: 'construction-site',
 		trx
 	});
@@ -57,25 +61,25 @@ async function processConstructActions(trx) {
 	const actions = await listConstructActions(trx);
 	for (const action of actions) {
 		const {
-			characterBuildingId,
-			buildingId
+			buildingId,
+			buildingTypeId
 		} = action;
 
-		await insertCharacterBuildingState({
-			characterBuildingId,
-			buildingId: constructionSiteId,
+		await insertBuildingState({
+			buildingId,
+			buildingTypeId: constructionSiteId,
 			trx
 		});
 
-		await insertCharacterConstructionSite({
-			characterBuildingId,
-			targetBuildingId: buildingId,
-			bricksNeeded: size, // eventueel maal een constante factor
+		await insertConstructionSite({
+			buildingId,
+			targetBuildingTypeId: buildingTypeId,
+			bricksNeeded: size,
 			trx
 		});
 
 		await deleteConstructAction({ 
-			characterBuildingId, 
+			buildingId, 
 			trx 
 		});
 	}
@@ -83,20 +87,21 @@ async function processConstructActions(trx) {
 
 //===============================================================================================//
 
-export const url = {
+export const URL = {
 	key: 'manageBuildings',
 	url: '/game/world/turn/manage-buildings'
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Load
 export async function loadActions({ characterId,
-											trx = knex }) {
+									trx = knex }) {
 	const demolishActions = await findDemolishActions({
-		characterId,
+		ownerId: characterId,
 		trx
 	});
 	
 	const constructActions = await findConstructActions({
-		characterId,
+		ownerId: characterId,
 		trx
 	});
 
@@ -105,7 +110,8 @@ export async function loadActions({ characterId,
 		constructActions
 	};
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Save
 export async function saveActions({ characterId,
 									actions,
 									trx = knex }) {
@@ -119,9 +125,9 @@ export async function saveActions({ characterId,
 	
 	// Validate
 	if (demolishActions.length > 0) {
-		const validDemolishActions = await findCharacterBuildingsWithState({
-			characterId,
-			characterBuildingIds: demolishActions.map((d) => d.characterBuildingId), 
+		const validDemolishActions = await findBuildingsWithState({
+			ownerId: characterId,
+			buildingIds: demolishActions.map((d) => d.buildingId), 
 			trx
 		});
 		if (validDemolishActions.length !== demolishActions.length)
@@ -134,9 +140,9 @@ export async function saveActions({ characterId,
 			trx
 		});
 
-		const validConstructActions = await findCharacterBuildingsWithoutState({
-			characterId,
-			characterBuildingIds: constructActions.map((c) => c.characterBuildingId),
+		const validConstructActions = await findBuildingsWithoutState({
+			ownerId: characterId,
+			buildingIds: constructActions.map((c) => c.buildingId),
 			trx
 		});
 		if (validConstructActions.length !== constructActions.length)
@@ -152,12 +158,12 @@ export async function saveActions({ characterId,
 	
 	// Delete
 	await deleteDemolishActions({
-		characterId,
+		ownerId: characterId,
 		trx
 	});
 	
 	await deleteConstructActions({
-		characterId,
+		ownerId: characterId,
 		trx
 	});
 	
@@ -184,28 +190,36 @@ export async function saveActions({ characterId,
 		}
 	}
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Process
 export async function processActions(trx) {
 	await processDemolishActions(trx);
 	await processConstructActions(trx);
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Reserve building name
 export async function reserveBuildingName({ userId, 
 											worldId, 
-											characterBuildingName }) {
+											buildingName }) {
 	return knex.transaction(async (trx) => {
+		await lockTurn({
+            userId,
+            worldId,
+            trx
+        });
+		
 		const { id: characterId } = await findCharacter({
 			userId,
 			worldId,
 			trx
 		});
 		
-		let characterBuildingId;
+		let buildingId;
 		try {
-			[characterBuildingId] = await insertCharacterBuilding({
-				characterId,
+			[buildingId] = await insertBuilding({
+				ownerId: characterId,
 				worldId,
-				characterBuildingName,
+				buildingName,
 				trx
 			});
 		} catch (err) {
@@ -216,25 +230,32 @@ export async function reserveBuildingName({ userId,
 		}
 		
 		return { 
-			characterBuildingId,
-			characterBuildingName 
+			buildingId,
+			buildingName 
 		};
 	});
 }
-//-----------------------------------------------------------------------------------------------//
-export async function cancelBuildingName({ userId, 
-										   worldId, 
-										   characterBuildingId }) {
+
+// Cancel building reservation
+export async function cancelBuildingReservation({ userId, 
+												  worldId, 
+												  buildingId }) {
 	return await knex.transaction(async (trx) => {
+		await lockTurn({
+            userId,
+            worldId,
+            trx
+        });
+		
 		const { id: characterId } = await findCharacter({
 			userId,
 			worldId,
 			trx
 		});
 		
-		await deleteUnusedCharacterBuilding({
-			characterBuildingId,
-			characterId,
+		await deleteUnreferencedBuilding({
+			buildingId,
+			ownerId: characterId,
 			trx
 		});
 	});

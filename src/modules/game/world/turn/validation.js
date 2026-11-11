@@ -1,7 +1,10 @@
+// Third party
 import { z } from 'zod';
-//-----------------------------------------------------------------------------------------------//
+
+// Utils
 import { BadRequestError } from '#utils/errors.js';
-//-----------------------------------------------------------------------------------------------//
+
+// Turn
 import { createCharacterSchema }		   from './create-character/validation.js'
 import { manageBuildingsSchema }		   from './manage-buildings/validation.js'
 import { manageEmploymentContractsSchema } from './manage-employment-contracts/validation.js'
@@ -15,11 +18,12 @@ import { manageCooperativeSchema }         from './manage-cooperative/validation
 
 //===============================================================================================//
 
+// Turn schema's
 export const birthTurnSchema = z.strictObject({
 	createCharacterActions:   createCharacterSchema,
 	manageCooperativeActions: manageCooperativeSchema
 });
-//-----------------------------------------------------------------------------------------------//
+
 export const normalTurnSchema = z.strictObject({
 	manageBuildingsActions: 		  manageBuildingsSchema,
 	manageEmploymentContractsActions: manageEmploymentContractsSchema,
@@ -46,6 +50,12 @@ export function validatePhaseActions({ turnSchema,
 
 //===============================================================================================//
 
+// Save turn
 export const saveTurnSchema = z.strictObject({
 	phaseActions: z.record(z.string(), z.unknown())
+});
+
+// Cancel turn
+export const cancelTurnSchema = z.strictObject({
+	fromPhaseIndex: z.number().int().nonnegative().optional()
 });

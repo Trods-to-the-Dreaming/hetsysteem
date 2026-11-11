@@ -10,7 +10,7 @@ turn.phase = {
 		turn.isActive = turn.storage.load('isActive');
 		
 		if (!turn.isActive) {
-			// The user has not loaded the turn yet
+			// The user has not loaded the turn
 			location.replace('/game/world/menu');
 			return;
 		}
@@ -23,8 +23,8 @@ turn.phase = {
 		if (this.index === -1 ||
 			this.index > turn.currentPhaseIndex) {
 			const targetIndex = turn.currentPhaseIndex < turn.phaseURLs.length
-                ? turn.currentPhaseIndex	// Not all phases have been confirmed yet
-                : 0; 						// All phases have been confirmed yet
+                ? turn.currentPhaseIndex	// Not all phases are confirmed
+                : 0; 						// All phases are confirmed
 			
 			location.replace(turn.phaseURLs[targetIndex].url);
 		}

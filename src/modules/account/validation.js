@@ -1,15 +1,15 @@
+// Third party
 import { z } from 'zod';
 
 //===============================================================================================//
 
+// Constants
 const MIN_USERNAME_LENGTH = 3;
 const MAX_USERNAME_LENGTH = 20;
-
 const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_LENGTH = 64;
 
-//===============================================================================================//
-
+// Helper schema's
 const usernameSchema = z
 	.string()
 	.min(MIN_USERNAME_LENGTH)
@@ -18,13 +18,13 @@ const usernameSchema = z
 	.refine((usr) => !usr.startsWith('_'))
 	.refine((usr) => !usr.endsWith('_'))
 	.refine((usr) => !usr.includes('__'));
-//-----------------------------------------------------------------------------------------------//
+	
 const passwordSchema = z
 	.string()
 	.min(MIN_PASSWORD_LENGTH)
 	.max(MAX_PASSWORD_LENGTH)
 	.refine((pwd) => pwd.trim() === pwd);
-//-----------------------------------------------------------------------------------------------//
+	
 const invitationTokenSchema = z
 	.string()
 	.trim()
@@ -34,19 +34,20 @@ const invitationTokenSchema = z
 		z.string().regex(/^[A-Z0-9]{16}$/)
 	);
 
-//===============================================================================================//
-
+// Helper functions
 function passwordsMatch(password, confirmedPassword) {
 	return (data) => data[password] === data[confirmedPassword];
 }
 
 //===============================================================================================//
 
+// Login
 export const loginSchema = z.strictObject({
 		username: z.string(),
 		password: z.string()
 	});
-//-----------------------------------------------------------------------------------------------//
+
+// Register
 export const registerSchema = z.strictObject({
 		username: usernameSchema,
 		password: passwordSchema,
@@ -56,12 +57,14 @@ export const registerSchema = z.strictObject({
 		passwordsMatch('password', 'confirmedPassword'),
 		{ path: ['confirmedPassword'] }
 	);
-//-----------------------------------------------------------------------------------------------//
+
+// Change username
 export const changeUsernameSchema = z.strictObject({
 		newUsername: usernameSchema,
 		password: z.string()
 	});
-//-----------------------------------------------------------------------------------------------//
+
+// Change password
 export const changePasswordSchema = z.strictObject({
 		password: z.string(),
 		newPassword: passwordSchema,

@@ -234,10 +234,23 @@ let isBirthTurn;
 let cooperative;
 let actions;
 //-----------------------------------------------------------------------------------------------//
-document.addEventListener('DOMContentLoaded', () => {
-	turn.phase.initialize();
+document.addEventListener('DOMContentLoaded', async () => {
+	await turn.phase.initialize();
 });
 //===============================================================================================//
+turn.phase.reset = async function() {
+	// !!! gereserveerde namen annuleren !!!
+	
+	actions = {
+		leaveAction: null,
+		joinAction: null,
+		foundAction: null,
+		inviteActions: []
+	}
+
+	turn.storage.save({ key: 'phaseActions.manageCooperativeActions', value: actions });
+}
+//-----------------------------------------------------------------------------------------------//
 turn.phase.load = function() {
 	isBirthTurn = turn.storage.load('type') === 'birth';
 	cooperative = turn.storage.load('character.cooperative');
@@ -259,6 +272,10 @@ turn.phase.updateUI = function() {
 	renderFoundAction();
 	renderInviteActions();
 }
+//-----------------------------------------------------------------------------------------------//
+turn.phase.confirm = function () {
+    return true;
+};
 //===============================================================================================//
 function cacheElements() {
 	elements = {
@@ -311,12 +328,15 @@ function createModals() {
 function addEventListeners() {
 	elements.leaveAction.addEventListener('change', handleLeaveActionChange);
 	
-	elements.join.addEventListener('submit', handleJoin);
 	elements.method.addEventListener('change', handleMethodChange);
 	elements.joinName.addEventListener('input', handleJoinNameInput);
+	elements.join.addEventListener('submit', handleJoin);
 	
+	elements.foundName.addEventListener('input', handleFoundNameInput);
 	elements.found.addEventListener('submit', handleFound);
 	
+	elements.firstName.addEventListener('input', handleFirstNameInput);
+	elements.lastName.addEventListener('input', handleLastNameInput);
 	elements.invite.addEventListener('submit', handleInvite);
 }
 //-----------------------------------------------------------------------------------------------//
@@ -416,6 +436,28 @@ async function handleInvite(event) {
 	
 	modals.invite.hide();	
 }
+//-----------------------------------------------------------------------------------------------//
+function handleFirstNameInput() {
+	elements.inviteNameError.textContent = '';
+	
+	validateName({
+		nameInput: elements.firstName,
+		minLength: 3,
+		maxLength: 20,
+		regex: /^\p{L}+(?:[ '-]\p{L}+)*$/u
+	});
+}
+//-----------------------------------------------------------------------------------------------//
+function handleLastNameInput() {
+	elements.inviteNameError.textContent = '';
+
+	validateName({
+		nameInput: elements.lastName,
+		minLength: 3,
+		maxLength: 20,
+		regex: /^\p{L}+(?:[ '-]\p{L}+)*$/u
+	});
+}
 //===============================================================================================//
 function renderLeaveAction() {
 	elements.leaveAction.checked = actions.leaveAction ? true : false;
@@ -443,6 +485,7 @@ function renderJoinAction() {
 		
 		const span = document.createElement('span');
 		span.textContent = actions.joinAction.cooperativeName;
+		span.classList.toggle('disabled', turn.phase.disabled);
 		
 		const button = document.createElement('button');
 		button.type = 'button';

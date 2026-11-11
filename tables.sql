@@ -585,7 +585,7 @@ CREATE TABLE invite_actions (
 	invitee_id INT UNSIGNED NOT NULL,
 	PRIMARY KEY (inviter_id, invitee_id),
 	FOREIGN KEY (inviter_id) REFERENCES memberships(member_id) ON DELETE CASCADE,
-	FOREIGN KEY (invitee_id) REFERENCES character_states(character_id) ON DELETE CASCADE
+	FOREIGN KEY (invitee_id) REFERENCES characters(id) ON DELETE CASCADE -- allow inviting newborns
 );
 
 

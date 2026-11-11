@@ -1,29 +1,36 @@
-import { GameError } from '#modules/game/error.js';
-//-----------------------------------------------------------------------------------------------//
+// Game
+import { 
+	GAME_ERROR,
+	GameError 
+} from '#modules/game/error.js';
+
+// Manage buildings
 import { 
 	reserveBuildingName,
-	cancelBuildingName
+	cancelBuildingReservation
 } from './service.js';
 
 //===============================================================================================//
 
+// Manage buildings
 export function showManageBuildings(req, res) {
 	return res.render('game/world/turn/manage-buildings');
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Reserve building name
 export async function handleReserveBuildingName(req, res) {
 	const { user, world } = req.session;
-	const { characterBuildingName } = req.validatedData;
+	const { buildingName } = req.validatedData;
 
 	try {
-		const characterBuilding = await reserveBuildingName({ 
+		const building = await reserveBuildingName({ 
 			userId: user.id, 
 			worldId: world.id, 
-			characterBuildingName 
+			buildingName 
 		});
 		
 		return res.json({ 
-			data: characterBuilding
+			data: building
 		});
 	} catch (err) {
 		if (err instanceof GameError) {
@@ -35,15 +42,16 @@ export async function handleReserveBuildingName(req, res) {
 		throw err;
 	}
 }
-//-----------------------------------------------------------------------------------------------//
-export async function handleCancelBuildingName(req, res) {
+
+// Cancel building reservation
+export async function handleCancelBuildingReservation(req, res) {
 	const { user, world } = req.session;
-	const { characterBuildingId } = req.validatedData;
+	const { buildingId } = req.validatedData;
 	
-	await cancelBuildingName({ 
+	await cancelBuildingReservation({ 
 		userId: user.id, 
 		worldId: world.id, 
-		characterBuildingId
+		buildingId
 	});
 	
 	return res.json({});

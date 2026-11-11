@@ -1,5 +1,7 @@
+// Utils
 import { BadRequestError } from '#utils/errors.js';
-//-----------------------------------------------------------------------------------------------//
+
+// Enter world
 import {
 	listWorlds,
 	findWorld
@@ -7,16 +9,18 @@ import {
 
 //===============================================================================================//
 
+// Messages
 const MSG_INVALID_WORLD = 'Deze wereld bestaat niet.';
 
 //===============================================================================================//
 
+// Enter world
 export async function prepareEnterWorldOptions() {
 	const worlds = await listWorlds();
 	
 	return { worlds };
 }
-//-----------------------------------------------------------------------------------------------//
+
 export async function enterWorld({ userId,
 								   formState }) {
 	const { worldId } = formState;

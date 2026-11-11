@@ -1,3 +1,19 @@
+// Turn phases
+export const BIRTH_PHASES = [
+	'createCharacter',
+	'manageCooperative'
+];
+export const NORMAL_PHASES = [
+	'manageBuildings',
+	'manageEmploymentContracts',
+	'manageRentalAgreements',
+	'produce',
+	'trade',
+	'share',
+	'consume',
+	'manageCooperative'
+];
+
 export const HOURS_FULLTIME = 8;
 export const YEARS_PER_TURN = 3;
 export const MAX_AGE = 90;

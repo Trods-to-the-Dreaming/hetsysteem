@@ -1,10 +1,13 @@
+// Utils
 import { 
 	regenerateSession,
 	saveSession,
 	destroySession
 } from '#utils/session.js';
-//-----------------------------------------------------------------------------------------------//
+
+// Account
 import { AccountError } from './error.js';
+
 import { 
 	login,
 	register,
@@ -15,11 +18,13 @@ import {
 
 //===============================================================================================//
 
+// Messages
 const MSG_USERNAME_CHANGED = 'Uw gebruikersnaam is gewijzigd.';
 const MSG_PASSWORD_CHANGED = 'Uw wachtwoord is gewijzigd.';
 
 //===============================================================================================//
 
+// Login
 export function showLogin(req, res) {
 	const { loginError } = req.session;
 	
@@ -29,7 +34,7 @@ export function showLogin(req, res) {
 		loginError
 	});
 }
-//-----------------------------------------------------------------------------------------------//
+
 export async function handleLogin(req, res) {
 	const { username, password } = req.validatedData;
 	
@@ -59,14 +64,16 @@ export async function handleLogin(req, res) {
 		throw err;
 	}
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Logout
 export async function handleLogout(req, res) {
 	await destroySession(req);
 	res.clearCookie('systeem_session_cookie');
 	
 	return res.redirect('/account/login');
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Register
 export function showRegister(req, res) {
 	const { registerError } = req.session;
 	
@@ -76,7 +83,7 @@ export function showRegister(req, res) {
 		registerError
 	});
 }
-//-----------------------------------------------------------------------------------------------//
+
 export async function handleRegister(req, res) {
 	const { username, password, invitationToken } = req.validatedData;
 	
@@ -107,7 +114,8 @@ export async function handleRegister(req, res) {
 		throw err;
 	}
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Deregister
 export async function handleDeregister(req, res) {
 	const { user } = req.session;
 	
@@ -118,7 +126,8 @@ export async function handleDeregister(req, res) {
 	
 	return res.redirect('/account/login');
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Show account
 export function showAccount(req, res) {
 	const { user, changeAccountSuccess } = req.session;
 	
@@ -129,7 +138,8 @@ export function showAccount(req, res) {
 		changeAccountSuccess
 	});
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Change username
 export function showChangeUsername(req, res) {
 	const { user } = req.session;
 
@@ -137,7 +147,7 @@ export function showChangeUsername(req, res) {
 		username: user.name
 	});
 }
-//-----------------------------------------------------------------------------------------------//
+
 export async function handleChangeUsername(req, res) {
 	const { user } = req.session;
 	const { newUsername, password } = req.validatedData;
@@ -167,11 +177,12 @@ export async function handleChangeUsername(req, res) {
 		throw err;
 	}
 }
-//-----------------------------------------------------------------------------------------------//
+
+// Change password
 export function showChangePassword(req, res) {
 	return res.render('account/change-password');
 }
-//-----------------------------------------------------------------------------------------------//
+
 export async function handleChangePassword(req, res) {
 	const { user } = req.session;
 	const { newPassword, password } = req.validatedData;
