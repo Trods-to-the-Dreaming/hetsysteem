@@ -369,6 +369,8 @@ async function handleJoin(event) {
 }
 //-----------------------------------------------------------------------------------------------//
 function handleMethodChange() {
+	elements.joinNameError.textContent = '';
+	
 	const isChoose = elements.method.value === 'choose';
 	
 	elements.joinNameField.classList.toggle('d-none', !isChoose);
@@ -651,7 +653,7 @@ async function reserveCooperativeName() {
 			return null;
 
 		if (json.error) {
-			elements.characterNameError.textContent = json.error;
+			elements.foundNameError.textContent = json.error;
 			return null;
 		}
 		

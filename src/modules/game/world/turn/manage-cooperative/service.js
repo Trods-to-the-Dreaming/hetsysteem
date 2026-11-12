@@ -1,5 +1,6 @@
 // Utils
 import knex from '#utils/db.js';
+import { BadRequestError } from '#utils/errors.js';
 
 // Game
 import { 

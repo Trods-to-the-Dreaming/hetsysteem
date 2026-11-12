@@ -2,5 +2,5 @@
 export function showError(req, res) {
 	const { status } = req.params;
 
-	res.status(Number(status)).render(`errors/${status}`);
+	res.status(Number(status)).render(`error/${status}`);
 }

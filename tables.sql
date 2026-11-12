@@ -567,7 +567,7 @@ CREATE TABLE leave_actions (
 CREATE TABLE join_actions (
     applicant_id INT UNSIGNED PRIMARY KEY,
 	cooperative_id INT UNSIGNED,
-	FOREIGN KEY (applicant_id) REFERENCES character_states(character_id) ON DELETE CASCADE,
+	FOREIGN KEY (applicant_id) REFERENCES characters(id) ON DELETE CASCADE, -- allow joining as a newborn
 	FOREIGN KEY (cooperative_id) REFERENCES cooperative_states(cooperative_id) ON DELETE CASCADE
 );
 
@@ -576,7 +576,7 @@ CREATE TABLE found_actions (
 	cooperative_id INT UNSIGNED NOT NULL,
 	is_open BOOLEAN NOT NULL,
     capacity SMALLINT UNSIGNED NOT NULL,
-	FOREIGN KEY (founder_id) REFERENCES character_states(character_id) ON DELETE CASCADE,
+	FOREIGN KEY (founder_id) REFERENCES character_states(character_id) ON DELETE CASCADE, -- forbid founding as a newborn
 	FOREIGN KEY (cooperative_id) REFERENCES cooperatives(id) ON DELETE CASCADE
 );
 
