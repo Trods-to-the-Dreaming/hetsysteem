@@ -42,8 +42,8 @@ router.get('/',
 
 // Reserve cooperative name
 router.post('/reserve-cooperative-name',
-	limitGameActionsRate,
 	requireLogin,
+	limitGameActionsRate,
 	requireWorldEntered,
 	requireCanPlayTurn,
 	requireValidation(reserveCooperativeNameSchema),
@@ -52,8 +52,8 @@ router.post('/reserve-cooperative-name',
 
 // Cancel cooperative reservation
 router.post('/cancel-cooperative-reservation',
-	limitGameActionsRate,
 	requireLogin,
+	limitGameActionsRate,
 	requireWorldEntered,
 	requireCanPlayTurn,
 	requireValidation(cancelCooperativeReservationSchema),
@@ -62,8 +62,8 @@ router.post('/cancel-cooperative-reservation',
 
 // Get cooperative
 router.post('/get-cooperative',
-	limitGameActionsRate,
 	requireLogin,
+	limitGameActionsRate,
 	requireWorldEntered,
 	requireCanPlayTurn,
 	requireValidation(getCooperativeSchema),
@@ -72,8 +72,8 @@ router.post('/get-cooperative',
 
 // Get cooperative
 router.post('/get-character',
-	limitGameActionsRate,
 	requireLogin,
+	limitGameActionsRate,
 	requireWorldEntered,
 	requireCanPlayTurn,
 	requireValidation(getCharacterSchema),

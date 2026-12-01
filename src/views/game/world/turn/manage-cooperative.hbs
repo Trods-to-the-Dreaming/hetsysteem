@@ -25,45 +25,81 @@ await turn.phase.checkAccess('manageCooperative');
 		</div>
 	</div>
 	
+	<div id="invite-section">
+		<h2>✉️ Uitnodigen</h2>
+		
+		<p>Vrije uitnodigingen: <span id="free-invitations-span"></span></p>
+		
+		<ul id="invite-actions-ul" class="list-compact d-none"></ul>
+		
+		<button id="open-invite-modal-button" class="mt-md btn btn--secondary" type="button" 
+				data-bs-toggle="modal" data-bs-target="#invite-modal">
+			<span class="btn-front">Personage uitnodigen...</span>
+		</button>
+	</div>
+	
 	<h2>🤝 Toetreden</h2>
 	
 	<ul id="join-action-ul" class="list-compact d-none"></ul>
 	
-	<div class="mt-md">
-		<button id="open-join-modal-button" class="btn btn--secondary" type="button" 
-				data-bs-toggle="modal" data-bs-target="#join-modal">
-			<span class="btn-front">Toetreden tot coöperatie...</span>
-		</button>
-	</div>
+	<button id="open-join-modal-button" class="mt-md btn btn--secondary" type="button" 
+			data-bs-toggle="modal" data-bs-target="#join-modal">
+		<span class="btn-front">Toetreden tot coöperatie...</span>
+	</button>
 	
 	<div id="found-section">
 		<h2>🌱 Oprichten</h2>
 		
 		<ul id="found-action-ul" class="list-compact d-none"></ul>
 		
-		<div class="mt-md">
-			<button id="open-found-modal-button" class="btn btn--secondary" type="button" 
-					data-bs-toggle="modal" data-bs-target="#found-modal">
-				<span class="btn-front">Coöperatie oprichten...</span>
-			</button>
-		</div>
-	</div>
-	
-	<div id="invite-section">
-		<h2>✉️ Uitnodigen</h2>
-		
-		<p>Vrije plaatsen: <span id="free-slots-span"></span></p>
-		
-		<ul id="invite-actions-ul" class="list-compact d-none"></ul>
-		
-		<div class="mt-md">
-			<button id="open-invite-modal-button" class="btn btn--secondary" type="button" 
-					data-bs-toggle="modal" data-bs-target="#invite-modal">
-				<span class="btn-front">Personage uitnodigen...</span>
-			</button>
-		</div>
+		<button id="open-found-modal-button" class="mt-md btn btn--secondary" type="button" 
+				data-bs-toggle="modal" data-bs-target="#found-modal">
+			<span class="btn-front">Coöperatie oprichten...</span>
+		</button>
 	</div>
 </form>
+
+<!------------------------------------------------------------------------------------------------>
+
+<div id="invite-modal" class="modal fade" 
+	 tabindex="-1" role="dialog" aria-hidden="true">
+	<div class="modal-dialog">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h2 class="modal-title">Personage uitnodigen</h2>
+				
+				<button class="btn-close" type="button" 
+						data-bs-dismiss="modal" aria-label="Sluiten"></button>
+			</div>
+			
+			<form id="invite-form" class="modal-body">
+				<div class="stack">
+					<div>
+						<label for="first-name-input" class="form-label">
+							Voornaam:
+						</label>
+						<input id="first-name-input" class="form-control" 
+							   type="text" required>
+					</div>
+					
+					<div>
+						<label for="last-name-input" class="form-label">
+							Achternaam:
+						</label>
+						<input id="last-name-input" class="form-control" 
+							   type="text" required>
+					</div>
+				</div>
+				
+				<div id="invite-name-error" class="mt-md error"></div>
+				
+				<button id="invite-button" class="mt-lg btn btn--primary" type="submit">
+					<span class="btn-front">Personage uitnodigen</span>
+				</button>
+			</form>
+		</div>
+	</div>
+</div>
 
 <!------------------------------------------------------------------------------------------------>
 
@@ -107,11 +143,9 @@ await turn.phase.checkAccess('manageCooperative');
 				
 				<div id="join-name-error" class="mt-md error"></div>
 				
-				<div class="mt-lg">
-					<button id="join-button" class="btn btn--primary" type="submit">
-						<span class="btn-front">Toetreden tot coöperatie</span>
-					</button>
-				</div>
+				<button id="join-button" class="mt-lg btn btn--primary" type="submit">
+					<span class="btn-front">Toetreden tot coöperatie</span>
+				</button>
 			</form>
 		</div>
 	</div>
@@ -167,55 +201,9 @@ await turn.phase.checkAccess('manageCooperative');
 				
 				<div id="found-name-error" class="mt-md error"></div>
 				
-				<div class="mt-lg">
-					<button id="found-button" class="btn btn--primary" type="submit">
-						<span class="btn-front">Coöperatie oprichten</span>
-					</button>
-				</div>
-			</form>
-		</div>
-	</div>
-</div>
-
-<!------------------------------------------------------------------------------------------------>
-
-<div id="invite-modal" class="modal fade" 
-	 tabindex="-1" role="dialog" aria-hidden="true">
-	<div class="modal-dialog">
-		<div class="modal-content">
-			<div class="modal-header">
-				<h2 class="modal-title">Personage uitnodigen</h2>
-				
-				<button class="btn-close" type="button" 
-						data-bs-dismiss="modal" aria-label="Sluiten"></button>
-			</div>
-			
-			<form id="invite-form" class="modal-body">
-				<div class="stack">
-					<div>
-						<label for="first-name-input" class="form-label">
-							Voornaam:
-						</label>
-						<input id="first-name-input" class="form-control" 
-							   type="text" required>
-					</div>
-					
-					<div>
-						<label for="last-name-input" class="form-label">
-							Achternaam:
-						</label>
-						<input id="last-name-input" class="form-control" 
-							   type="text" required>
-					</div>
-				</div>
-				
-				<div id="invite-name-error" class="mt-md error"></div>
-				
-				<div class="mt-lg">
-					<button id="invite-button" class="btn btn--primary" type="submit">
-						<span class="btn-front">Personage uitnodigen</span>
-					</button>
-				</div>
+				<button id="found-button" class="mt-lg btn btn--primary" type="submit">
+					<span class="btn-front">Coöperatie oprichten</span>
+				</button>
 			</form>
 		</div>
 	</div>
@@ -224,36 +212,34 @@ await turn.phase.checkAccess('manageCooperative');
 <!------------------------------------------------------------------------------------------------>
 
 <script type="module">
-//-----------------------------------------------------------------------------------------------//
 import { turn } from '/js/turn-flow.js';
 import { validateName } from '/js/name.validation.js';
-//-----------------------------------------------------------------------------------------------//
+
 let elements;
 let modals;
 let isBirthTurn;
-let cooperative;
+let character;
 let actions;
-//-----------------------------------------------------------------------------------------------//
-document.addEventListener('DOMContentLoaded', async () => {
-	await turn.phase.initialize();
+
+document.addEventListener('DOMContentLoaded', () => {
+	turn.phase.initialize();
 });
-//===============================================================================================//
-turn.phase.reset = async function() {
-	// !!! gereserveerde namen annuleren !!!
-	
+
+// Turn phase
+turn.phase.reset = function() {
 	actions = {
-		leaveAction: null,
-		joinAction: null,
-		foundAction: null,
-		inviteActions: []
+		leave: null,
+		invite: [],
+		join: null,
+		found: null
 	}
 
 	turn.storage.save({ key: 'phaseActions.manageCooperativeActions', value: actions });
 }
-//-----------------------------------------------------------------------------------------------//
+
 turn.phase.load = function() {
 	isBirthTurn = turn.storage.load('type') === 'birth';
-	cooperative = turn.storage.load('character.cooperative');
+	character = { cooperative: turn.storage.load('character.cooperative') };
 	actions = turn.storage.load('phaseActions.manageCooperativeActions');
 	
 	cacheElements();
@@ -261,184 +247,125 @@ turn.phase.load = function() {
 	addEventListeners();
 	initializeControls();
 }
-//-----------------------------------------------------------------------------------------------//
+
 turn.phase.save = function() {
 	turn.storage.save({ key: 'phaseActions.manageCooperativeActions', value: actions });
 }
-//-----------------------------------------------------------------------------------------------//
+
 turn.phase.updateUI = function() {
-	renderLeaveAction();
-	renderJoinAction();
-	renderFoundAction();
-	renderInviteActions();
+	renderLeave();
+	renderJoin();
+	renderFound();
+	renderInvite();
 }
-//-----------------------------------------------------------------------------------------------//
+
 turn.phase.confirm = function () {
     return true;
 };
-//===============================================================================================//
+
+// Load
 function cacheElements() {
 	elements = {
 		leaveSection: document.getElementById('leave-section'),
-		leaveAction: document.getElementById('leave-action-input'),
+		leave: document.getElementById('leave-action-input'),
 		cooperativeName: document.getElementById('cooperative-name-span'),
 		
-		openJoinWindow: document.getElementById('open-join-modal-button'),
+		inviteSection: document.getElementById('invite-section'),
+		freeInvitations: document.getElementById('free-invitations-span'),
+		openInviteModal: document.getElementById('open-invite-modal-button'),
+		firstName: document.getElementById('first-name-input'),
+		lastName: document.getElementById('last-name-input'),
+		inviteNameError: document.getElementById('invite-name-error'),
+		inviteForm: document.getElementById('invite-form'),
+		invite: document.getElementById('invite-actions-ul'),
+		
+		openJoinModal: document.getElementById('open-join-modal-button'),
 		method: document.getElementById('method-select'),
 		joinNameField: document.getElementById('join-name-div'),
 		joinName: document.getElementById('join-name-input'),
 		joinNameError: document.getElementById('join-name-error'),
-		join: document.getElementById('join-form'),
-		joinAction: document.getElementById('join-action-ul'),
+		joinForm: document.getElementById('join-form'),
+		join: document.getElementById('join-action-ul'),
 		
 		foundSection: document.getElementById('found-section'),
-		openFoundWindow: document.getElementById('open-found-modal-button'),
+		openFoundModal: document.getElementById('open-found-modal-button'),
 		access: document.getElementById('access-select'),
 		capacity: document.getElementById('capacity-input'),
 		foundName: document.getElementById('found-name-input'),
 		foundNameError: document.getElementById('found-name-error'),
-		found: document.getElementById('found-form'),
-		foundAction: document.getElementById('found-action-ul'),
-		
-		inviteSection: document.getElementById('invite-section'),
-		freeSlots: document.getElementById('free-slots-span'),
-		openInviteWindow: document.getElementById('open-invite-modal-button'),
-		firstName: document.getElementById('first-name-input'),
-		lastName: document.getElementById('last-name-input'),
-		inviteNameError: document.getElementById('invite-name-error'),
-		invite: document.getElementById('invite-form'),
-		inviteActions: document.getElementById('invite-actions-ul')
+		foundForm: document.getElementById('found-form'),
+		found: document.getElementById('found-action-ul')
 	};
 }
-//-----------------------------------------------------------------------------------------------//
+
 function createModals() {
 	modals = {
+		invite: bootstrap.Modal.getOrCreateInstance(
+			document.getElementById('invite-modal')
+		),
 		join: bootstrap.Modal.getOrCreateInstance(
 			document.getElementById('join-modal')
 		),
 		found: bootstrap.Modal.getOrCreateInstance(
 			document.getElementById('found-modal')
-		),
-		invite: bootstrap.Modal.getOrCreateInstance(
-			document.getElementById('invite-modal')
 		)
 	};
 }
-//-----------------------------------------------------------------------------------------------//
+
 function addEventListeners() {
-	elements.leaveAction.addEventListener('change', handleLeaveActionChange);
-	
-	elements.method.addEventListener('change', handleMethodChange);
-	elements.joinName.addEventListener('input', handleJoinNameInput);
-	elements.join.addEventListener('submit', handleJoin);
-	
-	elements.foundName.addEventListener('input', handleFoundNameInput);
-	elements.found.addEventListener('submit', handleFound);
+	elements.leave.addEventListener('change', handleLeaveActionChange);
 	
 	elements.firstName.addEventListener('input', handleFirstNameInput);
 	elements.lastName.addEventListener('input', handleLastNameInput);
-	elements.invite.addEventListener('submit', handleInvite);
+	elements.inviteForm.addEventListener('submit', handleInvite);
+	
+	elements.method.addEventListener('change', handleMethodChange);
+	elements.joinName.addEventListener('input', handleJoinNameInput);
+	elements.joinForm.addEventListener('submit', handleJoin);
+	
+	elements.foundName.addEventListener('input', handleFoundNameInput);
+	elements.foundForm.addEventListener('submit', handleFound);
 }
-//-----------------------------------------------------------------------------------------------//
+
 function initializeControls() {
-	elements.cooperativeName.value = cooperative?.name ?? '';
+	elements.cooperativeName.value = character.cooperative?.name ?? '';
 }
-//===============================================================================================//
+
+// Event handlers
 function handleLeaveActionChange() {
-	actions.leaveAction = elements.leaveAction.checked ? true : null;
+	actions.leave = elements.leave.checked ? true : null;
 	
 	turn.phase.updateUI();
 }
-//-----------------------------------------------------------------------------------------------//
-async function handleJoin(event) {
-	event.preventDefault();
-	
-	const cooperative = await getCooperative();
-	
-	if (!cooperative)
-		return;
-	
-	actions.joinAction = { 
-		cooperativeId: cooperative.id,
-		cooperativeName: cooperative.name 
-	};
-	
-	turn.phase.updateUI();
-	
-	modals.join.hide();	
-}
-//-----------------------------------------------------------------------------------------------//
-function handleMethodChange() {
-	elements.joinNameError.textContent = '';
-	
-	const isChoose = elements.method.value === 'choose';
-	
-	elements.joinNameField.classList.toggle('d-none', !isChoose);
-    elements.joinName.disabled = !isChoose;
-}
-//-----------------------------------------------------------------------------------------------//
-function handleJoinNameInput() {
-	elements.joinNameError.textContent = '';
 
-	validateName({
-		nameInput: elements.joinName,
-		minLength: 3,
-		maxLength: 20,
-		regex: /^\p{L}+(?:[ '-]\p{L}+)*$/u
-	});
-}
-//-----------------------------------------------------------------------------------------------//
-async function handleFound(event) {
-	event.preventDefault();
-	
-	const cooperative = await reserveCooperativeName();
-	
-	if (!cooperative)
-		return;
-	
-	actions.foundAction = { 
-		cooperativeId: cooperative.id,
-		cooperativeName: cooperative.name,
-		isOpen: elements.access.value === 'open',
-		capacity: elements.capacity.value
-	};
-	
-	turn.phase.updateUI();
-	
-	modals.found.hide();	
-}
-//-----------------------------------------------------------------------------------------------//
-function handleFoundNameInput() {
-	elements.foundNameError.textContent = '';
-
-	validateName({
-		nameInput: elements.foundName,
-		minLength: 3,
-		maxLength: 20,
-		regex: /^\p{L}+(?:[ '-]\p{L}+)*$/u
-	});
-}
-//-----------------------------------------------------------------------------------------------//
 async function handleInvite(event) {
 	event.preventDefault();
 	
-	const character = await findCharacter();
+	const result = await getCharacter({ 
+		firstName: elements.firstName.value,
+		lastName: elements.lastName.value 
+	});
 	
-	if (!character)
+	if (!result)
 		return;
 	
-	actions.inviteActions.push({ 
-		inviteeId: character.id,
-		inviteeFirstName: character.firstName,
-		inviteeLastName: character.lastName,
-		inviteeUsername: character.username
+	if (result.error) {
+		elements.inviteNameError.textContent = result.error;
+		return;
+	}
+	
+	actions.invite.push({ 
+		inviteeId: result.character.id,
+		inviteeFirstName: result.character.firstName,
+		inviteeLastName: result.character.lastName,
+		inviteeUsername: result.character.username
 	});
 
 	turn.phase.updateUI();
 	
 	modals.invite.hide();	
 }
-//-----------------------------------------------------------------------------------------------//
+
 function handleFirstNameInput() {
 	elements.inviteNameError.textContent = '';
 	
@@ -449,7 +376,7 @@ function handleFirstNameInput() {
 		regex: /^\p{L}+(?:[ '-]\p{L}+)*$/u
 	});
 }
-//-----------------------------------------------------------------------------------------------//
+
 function handleLastNameInput() {
 	elements.inviteNameError.textContent = '';
 
@@ -460,146 +387,115 @@ function handleLastNameInput() {
 		regex: /^\p{L}+(?:[ '-]\p{L}+)*$/u
 	});
 }
-//===============================================================================================//
-function renderLeaveAction() {
-	elements.leaveAction.checked = actions.leaveAction ? true : false;
+
+async function handleJoin(event) {
+	event.preventDefault();
+
+	const result = elements.method.value === 'random'
+		? { cooperative: { id: null, name: null } }
+		: await getCooperative(elements.joinName.value);
 	
-	elements.leaveAction.disabled = 
-		Boolean(actions.joinAction) ||
-		Boolean(actions.foundAction) ||
+	if (!result)
+		return;
+	
+	if (result.error) {
+		elements.joinNameError.textContent = result.error;
+		return;
+	}
+	
+	actions.join = { 
+		cooperativeId: result.cooperative.id,
+		cooperativeName: result.cooperative.name 
+	};
+	
+	turn.phase.updateUI();
+	
+	modals.join.hide();	
+}
+
+function handleMethodChange() {
+	elements.joinNameError.textContent = '';
+	
+	const isChoose = elements.method.value === 'choose';
+	
+	elements.joinNameField.classList.toggle('d-none', !isChoose);
+    elements.joinName.disabled = !isChoose;
+}
+
+function handleJoinNameInput() {
+	elements.joinNameError.textContent = '';
+
+	validateName({
+		nameInput: elements.joinName,
+		minLength: 3,
+		maxLength: 20,
+		regex: /^\p{L}+(?:[ '-]\p{L}+)*$/u
+	});
+}
+
+async function handleFound(event) {
+	event.preventDefault();
+	
+	const result = await reserveCooperativeName(elements.foundName.value);
+	
+	if (!result)
+		return;
+	
+	if (result.error) {
+		elements.foundNameError.textContent = result.error;
+		return;
+	}
+	
+	actions.found = { 
+		cooperativeId: result.cooperative.id,
+		cooperativeName: result.cooperative.name,
+		isOpen: elements.access.value === 'open',
+		capacity: elements.capacity.value
+	};
+	
+	turn.phase.updateUI();
+	
+	modals.found.hide();
+}
+
+function handleFoundNameInput() {
+	elements.foundNameError.textContent = '';
+
+	validateName({
+		nameInput: elements.foundName,
+		minLength: 3,
+		maxLength: 20,
+		regex: /^\p{L}+(?:[ '-]\p{L}+)*$/u
+	});
+}
+
+// Update UI
+function renderLeave() {
+	elements.leave.checked = actions.leave ? true : false;
+	
+	elements.leave.disabled = 
+		Boolean(actions.join) ||
+		Boolean(actions.found) ||
 		turn.phase.disabled;
 	
 	elements.leaveSection.classList.toggle(
         'd-none',
-        !Boolean(cooperative)
+        !Boolean(character.cooperative)
     );
 }
-//-----------------------------------------------------------------------------------------------//
-function renderJoinAction() {
-	elements.joinAction.innerHTML = '';
+
+function renderInvite() {
+	const freeInvitations = 
+		(character.cooperative?.freeInvitations ?? 0) - actions.invite.length;
 	
-	if (actions.joinAction) {
+	elements.freeInvitations.value = freeInvitations;
+	elements.invite.innerHTML = '';
+	
+	actions.invite.forEach((ia, index) => {
 		const li = document.createElement('li');
 		li.className = 'list-item-justify';
 		
-		if (actions.joinAction.cooperativeId !== null)
-			li.dataset.cooperativeId = actions.joinAction.cooperativeId;
-		
-		const span = document.createElement('span');
-		span.textContent = actions.joinAction.cooperativeName;
-		span.classList.toggle('disabled', turn.phase.disabled);
-		
-		const button = document.createElement('button');
-		button.type = 'button';
-		button.classList.add('btn-close');
-		button.disabled = turn.phase.disabled;
-		
-		button.addEventListener('click', () => {
-			if (button.disabled)
-				return;
-			
-			actions.joinAction = undefined;
-			turn.phase.updateUI();
-		});
-		
-		li.appendChild(span);
-		li.appendChild(button);
-		elements.joinAction.appendChild(li);
-	}
-	
-	elements.joinAction.classList.toggle(
-        'd-none',
-        !Boolean(actions.joinAction)
-    );
-	
-	elements.openJoinWindow.classList.toggle(
-        'd-none',
-        Boolean(actions.joinAction)
-    );
-	
-	elements.openJoinWindow.disabled = 
-		(Boolean(cooperative) && !Boolean(actions.leaveAction)) ||
-		Boolean(actions.foundAction) ||
-		turn.phase.disabled;
-	
-	elements.method.value = '';
-	elements.joinName.textContent = '';
-	handleMethodChange();
-}
-//-----------------------------------------------------------------------------------------------//
-function renderFoundAction() {
-	elements.foundAction.innerHTML = '';
-	
-	if (actions.foundAction) {
-		const li = document.createElement('li');
-		li.className = 'list-item-justify';
-		
-		li.dataset.cooperativeId = actions.foundAction.cooperativeId;
-		
-		const access = actions.foundAction.isOpen ? 'open' : 'privé';
-		const capacity = actions.foundAction.capacity;
-		const small = document.createElement('small');
-		small.textContent = `(${access}, max. ${capacity})`;
-		
-		const span = document.createElement('span');
-		span.textContent = `${actions.foundAction.cooperativeName} `;
-		
-		const button = document.createElement('button');
-		button.type = 'button';
-		button.classList.add('btn-close');
-		button.disabled = turn.phase.disabled;
-		
-		button.addEventListener('click', async () => {
-			if (button.disabled)
-				return;
-			
-			if (await cancelCooperativeName()) {
-				actions.foundAction = undefined;
-				turn.phase.updateUI();
-			}
-		});
-		
-		span.appendChild(small);
-		li.appendChild(span);
-		li.appendChild(button);
-		elements.foundAction.appendChild(li);
-	}
-	
-	elements.foundAction.classList.toggle(
-        'd-none',
-        !Boolean(actions.foundAction)
-    );
-	
-	elements.openFoundWindow.classList.toggle(
-        'd-none',
-        Boolean(actions.foundAction)
-    );
-	
-	elements.openFoundWindow.disabled = 
-		(Boolean(cooperative) && !Boolean(actions.leaveAction)) ||
-		Boolean(actions.joinAction) ||
-		turn.phase.disabled;
-	
-	elements.foundSection.classList.toggle(
-        'd-none',
-        isBirthTurn
-    );
-	
-	elements.access.value = '';
-	elements.capacity.textContent = '';
-}
-//-----------------------------------------------------------------------------------------------//
-function renderInviteActions() {
-	const freeSlots = (cooperative?.freeSlots ?? 0) - actions.inviteActions.length;
-	
-	elements.freeSlots.value = freeSlots;
-	elements.inviteActions.innerHTML = '';
-	
-	actions.inviteActions.forEach((ia, index) => {
-		const li = document.createElement('li');
-		li.className = 'list-item-justify';
-		
-		li.dataset.inviteeId = ia.inviteeId;
+		//li.dataset.inviteeId = ia.inviteeId;
 		
 		const small = document.createElement('small');
 		small.textContent = `(${ia.inviteeUsername})`;
@@ -616,123 +512,205 @@ function renderInviteActions() {
 			if (button.disabled)
 				return;
 			
-			actions.inviteActions.splice(index, 1);
+			actions.invite.splice(index, 1);
 			turn.phase.updateUI();
 		});
 		
 		span.appendChild(small);
 		li.appendChild(span);
 		li.appendChild(button);
-		elements.inviteActions.appendChild(li);
+		elements.invite.appendChild(li);
 	});
 	
-	elements.inviteActions.classList.toggle(
+	elements.invite.classList.toggle(
         'd-none',
-        actions.inviteActions.length === 0
+        actions.invite.length === 0
     );
 	
-	elements.openInviteWindow.disabled = 
-		Boolean(actions.leaveAction) ||
-		freeSlots <= 0 ||
+	elements.openInviteModal.disabled = 
+		Boolean(actions.leave) ||
+		freeInvitations <= 0 ||
 		turn.phase.disabled;
 	
 	elements.inviteSection.classList.toggle(
         'd-none',
-        !Boolean(cooperative)
+        !Boolean(character.cooperative)
     );
 }
-//===============================================================================================//
-async function reserveCooperativeName() {
+
+function renderJoin() {
+	console.log(JSON.stringify(actions.join));
+	
+	elements.join.innerHTML = '';
+	
+	if (actions.join) {
+		const li = document.createElement('li');
+		li.className = 'list-item-justify';
+		
+		//if (actions.join.cooperativeId !== null)
+		//	li.dataset.cooperativeId = actions.join.cooperativeId;
+		
+		const span = document.createElement('span');
+		span.textContent = actions.join.cooperativeName ?? '(willekeurige coöperatie)';
+		span.classList.toggle('disabled', turn.phase.disabled);
+		
+		const button = document.createElement('button');
+		button.type = 'button';
+		button.classList.add('btn-close');
+		button.disabled = turn.phase.disabled;
+		
+		button.addEventListener('click', () => {
+			if (button.disabled)
+				return;
+			
+			actions.join = undefined;
+			turn.phase.updateUI();
+		});
+		
+		li.appendChild(span);
+		li.appendChild(button);
+		elements.join.appendChild(li);
+	}
+	
+	elements.join.classList.toggle(
+        'd-none',
+        !Boolean(actions.join)
+    );
+	
+	elements.openJoinModal.classList.toggle(
+        'd-none',
+        Boolean(actions.join)
+    );
+	
+	elements.openJoinModal.disabled = 
+		(Boolean(character.cooperative) && !Boolean(actions.leave)) ||
+		Boolean(actions.found) ||
+		turn.phase.disabled;
+	
+	elements.method.value = '';
+	elements.joinName.textContent = '';
+	handleMethodChange();
+}
+
+function renderFound() {
+	elements.found.innerHTML = '';
+	
+	if (actions.found) {
+		const li = document.createElement('li');
+		li.className = 'list-item-justify';
+		
+		//li.dataset.cooperativeId = actions.found.cooperativeId;
+		
+		const access = actions.found.isOpen ? 'open' : 'privé';
+		const capacity = actions.found.capacity;
+		const small = document.createElement('small');
+		small.textContent = `(${access}, max. ${capacity})`;
+		
+		const span = document.createElement('span');
+		span.textContent = `${actions.found.cooperativeName} `;
+		
+		const button = document.createElement('button');
+		button.type = 'button';
+		button.classList.add('btn-close');
+		button.disabled = turn.phase.disabled;
+		
+		button.addEventListener('click', async () => {
+			if (button.disabled)
+				return;
+			
+			const result = await cancelCooperativeName(actions.found.cooperativeId);
+			
+			if (!result?.success)
+				return;
+			
+			actions.found = undefined;
+			turn.phase.updateUI();
+		});
+		
+		span.appendChild(small);
+		li.appendChild(span);
+		li.appendChild(button);
+		elements.found.appendChild(li);
+	}
+	
+	elements.found.classList.toggle(
+        'd-none',
+        !Boolean(actions.found)
+    );
+	
+	elements.openFoundModal.classList.toggle(
+        'd-none',
+        Boolean(actions.found)
+    );
+	
+	elements.openFoundModal.disabled = 
+		(Boolean(character.cooperative) && !Boolean(actions.leave)) ||
+		Boolean(actions.join) ||
+		turn.phase.disabled;
+	
+	elements.foundSection.classList.toggle(
+        'd-none',
+        isBirthTurn
+    );
+	
+	elements.access.value = '';
+	elements.capacity.textContent = '';
+}
+
+// Fetch
+async function reserveCooperativeName(cooperativeName) {
 	try {
 		const json = await turn.fetchJson({
 			url: '/game/world/turn/manage-cooperative/reserve-cooperative-name', 
-			body: { cooperativeName: elements.foundName.value }
+			body: { cooperativeName }
 		});
 		
-		if (json === null) 
-			return null;
-
-		if (json.error) {
-			elements.foundNameError.textContent = json.error;
-			return null;
-		}
-		
-		return json.cooperative;
+		return json;
 	} catch (err) {
 		turn.showNetworkError();
 		return null;
 	}
 }
-//-----------------------------------------------------------------------------------------------//
-async function cancelCooperativeName() {
+
+async function cancelCooperativeName(cooperativeId) {
 	try {
 		const json = await turn.fetchJson({
 			url: '/game/world/turn/manage-cooperative/cancel-cooperative-name', 
-			body: { cooperativeId: actions.foundAction.cooperativeId }
+			body: { cooperativeId }
 		});
 		
-		if (json === null) 
-			return false;
-
-		return true;
+		return json;
 	} catch (err) {
 		turn.showNetworkError();
-		return false;
+		return null;
 	}
 }
-//-----------------------------------------------------------------------------------------------//
-async function getCooperative() {
-	if (elements.method.value === 'random') {
-		return {
-			id: null,
-			name: '(willekeurige coöperatie)'
-		}
-	}
-	
+
+async function getCooperative(cooperativeName) {
 	try {
 		const json = await turn.fetchJson({
 			url: '/game/world/turn/manage-cooperative/get-cooperative', 
-			body: { cooperativeName: elements.joinName.value }
+			body: { cooperativeName }
 		});
 		
-		if (!json) 
-			return null;
-		
-		if (json.error) {
-			elements.joinNameError.textContent = json.error;
-			return null;
-		}
-		
-		return json.cooperative;
+		return json;
 	} catch (err) {
 		turn.showNetworkError();
 		return null;
 	}
 }
-//-----------------------------------------------------------------------------------------------//
-async function getCharacter() {
+
+async function getCharacter({ firstName, lastName }) {
 	try {
 		const json = await turn.fetchJson({
 			url: '/game/world/turn/manage-cooperative/get-character', 
-			body: { 
-				firstName: elements.firstName.value,
-				lastName: elements.lastName.value
-			}
+			body: { firstName, lastName }
 		});
 		
-		if (!json) 
-			return null;
-		
-		if (json.error) {
-			elements.inviteNameError.textContent = json.error;
-			return null;
-		}
-		
-		return json.character;
+		return json;
 	} catch (err) {
 		turn.showNetworkError();
 		return null;
 	}
 }
-//-----------------------------------------------------------------------------------------------//
 </script>

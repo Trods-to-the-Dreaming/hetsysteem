@@ -34,10 +34,9 @@ import {
 //===============================================================================================//
 
 // Messages
-const MSG_INVALID_DEMOLITION   = 'Dit gebouw kan niet worden gesloopt.';
-const MSG_INVALID_CONSTRUCTION = 'Dit gebouw kan niet worden geplaatst.';
-const MSG_INVALID_BUILDING	   = 'Dit type gebouw bestaat niet.';
-const MSG_NOT_ENOUGH_TILES	   = 'Er zijn onvoldoende vrije landtegels.';
+const MSG_INVALID_DEMOLISH  = 'Ongeldige demolish';
+const MSG_INVALID_CONSTRUCT = 'Ongeldige construct';
+const MSG_NOT_ENOUGH_TILES	= 'Onvoldoende vrije landtegels';
 
 // Process
 async function processDemolishActions(trx) {
@@ -95,19 +94,19 @@ export const URL = {
 // Load
 export async function loadActions({ characterId,
 									trx = knex }) {
-	const demolishActions = await findDemolishActions({
+	const demolish = await findDemolishActions({
 		ownerId: characterId,
 		trx
 	});
 	
-	const constructActions = await findConstructActions({
+	const construct = await findConstructActions({
 		ownerId: characterId,
 		trx
 	});
 
 	return {
-		demolishActions,
-		constructActions
+		demolish,
+		construct
 	};
 }
 
@@ -119,36 +118,36 @@ export async function saveActions({ characterId,
 		return;
 	
 	const { 
-		demolishActions,
-		constructActions 
+		demolish,
+		construct 
 	} = actions;
 	
 	// Validate
-	if (demolishActions.length > 0) {
-		const validDemolishActions = await findBuildingsWithState({
+	if (demolish.length > 0) {
+		const validDemolish = await findBuildingsWithState({
 			ownerId: characterId,
-			buildingIds: demolishActions.map((d) => d.buildingId), 
+			buildingIds: demolish.map((d) => d.buildingId), 
 			trx
 		});
-		if (validDemolishActions.length !== demolishActions.length)
-			throw new BadRequestError(MSG_INVALID_DEMOLITION);
+		if (validDemolish.length !== demolish.length)
+			throw new BadRequestError(MSG_INVALID_DEMOLISH);
 	}
 	
-	if (constructActions.length > 0) {
+	if (construct.length > 0) {
 		const characterState = await findCharacterState({
 			characterId,
 			trx
 		});
 
-		const validConstructActions = await findBuildingsWithoutState({
+		const validConstruct = await findBuildingsWithoutState({
 			ownerId: characterId,
-			buildingIds: constructActions.map((c) => c.buildingId),
+			buildingIds: construct.map((c) => c.buildingId),
 			trx
 		});
-		if (validConstructActions.length !== constructActions.length)
-			throw new BadRequestError(MSG_INVALID_CONSTRUCTION);
+		if (validConstruct.length !== construct.length)
+			throw new BadRequestError(MSG_INVALID_CONSTRUCT);
 		
-		const totalSize = constructActions.reduce(
+		const totalSize = construct.reduce(
 			(sum, item) => sum + item.size,
 			0
 		);
@@ -168,22 +167,22 @@ export async function saveActions({ characterId,
 	});
 	
 	// Insert
-	if (demolishActions.length > 0) {
+	if (demolish.length > 0) {
 		await insertDemolishActions({
-			demolishActions,
+			demolishActions: demolish,
 			trx
 		});
 	}
 	
-	if (constructActions.length > 0) {
+	if (construct.length > 0) {
 		try {
 			await insertConstructActions({
-				constructActions,
+				constructActions: construct,
 				trx
 			});
 		} catch (err) {
 			if (err.code === 'ER_NO_REFERENCED_ROW_2') {
-				throw new BadRequestError(MSG_INVALID_BUILDING);
+				throw new BadRequestError(MSG_INVALID_CONSTRUCT);
 			}
 			
 			throw err;
@@ -230,8 +229,8 @@ export async function reserveBuildingName({ userId,
 		}
 		
 		return { 
-			buildingId,
-			buildingName 
+			id: buildingId,
+			name: buildingName 
 		};
 	});
 }

@@ -2,25 +2,26 @@ import { turn } from '/js/turn.js';
 
 //===============================================================================================//
 
+// Turn phase
 turn.phase = {
-//-----------------------------------------------------------------------------------------------//
+
 	...turn.phase,
-//-----------------------------------------------------------------------------------------------//
+
 	disabled: true,
-//-----------------------------------------------------------------------------------------------//
-	async initialize() {
+	
+	initialize() {
 		this.addElements();
 		
 		turn.resetFromPhaseIndex = turn.storage.load('resetFromPhaseIndex');
 		if (turn.resetFromPhaseIndex === this.index) {
-			await this.reset();
+			this.reset();
 			turn.storage.save({ key: 'resetFromPhaseIndex', value: this.index + 1 });
 		}
 		
 		this.load();
 		this.show();
 	},
-//-----------------------------------------------------------------------------------------------//
+
 	addElements() {
 		// Edit turn controls
 		const confirmButton = createButton({ 
@@ -143,7 +144,7 @@ turn.phase = {
 			networkErrorDiv
 		};
 	},
-//-----------------------------------------------------------------------------------------------//
+
 	populateSelect({ select,
 					 itemType,
 					 items }) {
@@ -164,7 +165,7 @@ turn.phase = {
 			select.appendChild(option);
 		});
 	},
-//-----------------------------------------------------------------------------------------------//
+
 	show() {
 		const isFirstPhase = (this.index === 0);
 		const isLastPhase = (this.index === turn.phaseURLs.length - 1);
@@ -173,7 +174,7 @@ turn.phase = {
 		this.elements.confirmButton.classList.toggle('d-none', !isCurrentPhase || isLastPhase);
 		this.elements.editButton.classList.toggle('d-none', isCurrentPhase);
 		this.elements.saveButton.classList.toggle('d-none', !isLastPhase);
-		this.elements.nextButton.classList.toggle('d-none', isCurrentPhase);
+		this.elements.nextButton.classList.toggle('d-none', isCurrentPhase || isLastPhase);
 		this.elements.previousButton.classList.toggle('d-none', isFirstPhase);
 		
 		this.disabled = !isCurrentPhase;
@@ -181,26 +182,26 @@ turn.phase = {
 		this.updateUI();
 		this.elements.phaseForm.classList.remove('d-none');
 	},
-//-----------------------------------------------------------------------------------------------//
-	handleEdit() {
+
+	async handleEdit() {
 		const isLastPhase = (this.index === turn.phaseURLs.length - 1);
 		
 		if (isLastPhase) {
-			proceedEdit();
+			await proceedEdit();
 			return;
 		}
 		
 		const modal = bootstrap.Modal.getOrCreateInstance(this.elements.editWarningDiv);
 		modal.show();
 	},
-//-----------------------------------------------------------------------------------------------//
-	handleProceedEdit() {
+
+	async handleProceedEdit() {
 		const modal = bootstrap.Modal.getOrCreateInstance(this.elements.editWarningDiv);
 		modal.hide();
 		
-		proceedEdit();
+		await proceedEdit();
 	},
-//-----------------------------------------------------------------------------------------------//
+
 	async handleConfirm() {
 		const ok = await this.confirm();
 
@@ -213,24 +214,27 @@ turn.phase = {
 
 		turn.handleNext();
 	}
-//-----------------------------------------------------------------------------------------------//
+}
 
-} // turn.phase
-//-----------------------------------------------------------------------------------------------//
+// Turn
 turn.handleLoad = async function() {
 	this.isActive = this.storage.load('isActive');
 		
 	if (this.isActive) {
-		// The user is already editing the turn in this browser
-		this.phaseURLs = this.storage.load('phaseURLs');
-		this.currentPhaseIndex = this.storage.load('currentPhaseIndex');
+		this.expiresAt = this.storage.load('expiresAt');
 		
-		const targetIndex = turn.currentPhaseIndex < turn.phaseURLs.length
-			? turn.currentPhaseIndex	// Not all phases are confirmed
-			: 0; 						// All phases are confirmed
-		
-		location.replace(turn.phaseURLs[targetIndex].url);
-		return;
+		if (Date.now() < this.expiresAt) {
+			// The user is already editing the turn in this browser
+			this.phaseURLs = this.storage.load('phaseURLs');
+			this.currentPhaseIndex = this.storage.load('currentPhaseIndex');
+			
+			const targetIndex = turn.currentPhaseIndex < turn.phaseURLs.length
+				? turn.currentPhaseIndex	// Not all phases are confirmed
+				: 0; 						// All phases are confirmed
+			
+			location.replace(turn.phaseURLs[targetIndex].url);
+			return;
+		}
 	}
 	
 	let json;
@@ -255,6 +259,7 @@ turn.handleLoad = async function() {
 	const phaseActions = json.turn.phaseActions;
 	const phaseURLs = json.turn.phaseURLs;
 	const isSaved = json.turn.isSaved;
+	const expiresAt = json.turn.expiresAt;
 	
 	const currentPhaseIndex = isSaved ? phaseURLs.length : 0;
 	const resetFromPhaseIndex = currentPhaseIndex;
@@ -267,10 +272,11 @@ turn.handleLoad = async function() {
 	this.storage.save({ key: 'currentPhaseIndex', value: currentPhaseIndex });
 	this.storage.save({ key: 'resetFromPhaseIndex', value: resetFromPhaseIndex });
 	this.storage.save({ key: 'isActive', value: true });
+	this.storage.save({ key: 'expiresAt', value: expiresAt });
 
 	location.replace(phaseURLs[0].url);
 }
-//-----------------------------------------------------------------------------------------------//
+
 turn.handleSave = async function() {
 	const ok = await this.phase.confirm();
 
@@ -315,21 +321,31 @@ turn.handleSave = async function() {
 	
 	location.assign('/game/world/menu');
 }
-//-----------------------------------------------------------------------------------------------//
+
 turn.handleCancel = async function() {	
+	try {
+		const json = await turn.fetchJson({ url: '/game/world/turn/cancel' });
+		
+		if (json === null)
+			return;
+	} catch (err) {
+		turn.showNetworkError();
+		return;
+	}
+	
 	this.storage.removeAll();
 	
 	location.assign('/game/world/menu');
 }
-//-----------------------------------------------------------------------------------------------//
+
 turn.handleNext = function() {
 	location.assign(this.phaseURLs[this.phase.index + 1].url);
 }
-//-----------------------------------------------------------------------------------------------//
+
 turn.handlePrevious = function() {
 	location.assign(this.phaseURLs[this.phase.index - 1].url);
 }
-//-----------------------------------------------------------------------------------------------//
+
 turn.fetchJson = async function({ url, 
 								  body = null }) {
     const res = await fetch(url, {
@@ -355,24 +371,31 @@ turn.fetchJson = async function({ url,
 	
     return json;
 }
-//-----------------------------------------------------------------------------------------------//
+
 turn.showNetworkError = function() {	
 	const modal = bootstrap.Modal.getOrCreateInstance(this.phase.elements.networkErrorDiv);
 	modal.show();
 }
-//-----------------------------------------------------------------------------------------------//
+
 turn.handleCloseNetworkError = function() {
 	const modal = bootstrap.Modal.getOrCreateInstance(this.phase.elements.networkErrorDiv);
 	modal.hide();
 }
 
-//===============================================================================================//
-
-function proceedEdit() {
-	/*for (let i = turn.phase.index + 1; i < turn.phaseURLs.length; i++) {
-		const key = turn.phaseURLs[i].key;
-		turn.storage.remove(`phaseActions.${key}Actions`);
-	}*/
+// Helper functions
+async function proceedEdit() {
+	try {
+		const json = await turn.fetchJson({
+			url: '/game/world/turn/cancel', 
+			body: { fromPhaseIndex: turn.phase.index + 1 }
+		});
+		
+		if (json === null)
+			return;
+	} catch (err) {
+		turn.showNetworkError();
+		return;
+	}
 	
 	turn.storage.save('resetFromPhaseIndex', turn.phase.index + 1);
 	turn.storage.save('currentPhaseIndex', turn.phase.index);
@@ -380,7 +403,7 @@ function proceedEdit() {
 	
 	turn.phase.show();
 }
-//-----------------------------------------------------------------------------------------------//
+
 function createButton({ btnClass,
 						btnText = null,
 						type = 'button',
@@ -402,7 +425,7 @@ function createButton({ btnClass,
 	
 	return btn;
 }
-//-----------------------------------------------------------------------------------------------//
+
 function createModalDiv({ titleText,
 					      icon,
 					      messageText,
@@ -455,7 +478,7 @@ function createModalDiv({ titleText,
 
 	return modalDiv;
 }
-//-----------------------------------------------------------------------------------------------//
+
 function stripProperty(action, property) {
     if (action === null) return null;
 

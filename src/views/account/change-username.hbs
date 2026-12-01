@@ -48,16 +48,16 @@
 <!------------------------------------------------------------------------------------------------>
 
 <script type="module">
-//-----------------------------------------------------------------------------------------------//
 import { validateUsername } from '/js/username.validation.js';
-//-----------------------------------------------------------------------------------------------//
+
 let elements;
-//-----------------------------------------------------------------------------------------------//
+
 document.addEventListener('DOMContentLoaded', () => {
 	cacheElements();
 	addEventListeners();
 });
-//===============================================================================================//
+
+// Content loaded
 function cacheElements() {
 	elements = {
 		username: document.getElementById('username-input'),
@@ -67,13 +67,14 @@ function cacheElements() {
 		changeUsernameForm: document.getElementById('change-username-form')
 	};
 }
-//-----------------------------------------------------------------------------------------------//
+
 function addEventListeners() {
 	elements.newUsername.addEventListener('input', handleNewUsernameInput);
 	elements.password.addEventListener('input', clearError);
 	elements.changeUsernameForm.addEventListener('submit', handleChangeUsernameFormSubmit);
 }
-//===============================================================================================//
+
+// Event handlers
 function handleNewUsernameInput() {
 	clearError();
 	
@@ -83,11 +84,10 @@ function handleNewUsernameInput() {
 		validateUsername(elements.newUsername);
 	}
 }
-//-----------------------------------------------------------------------------------------------//
+
 function clearError() {
 	elements.changeUsernameError.textContent = '';
 }
-//-----------------------------------------------------------------------------------------------//
 
 function handleChangeUsernameFormSubmit(event) {	
 	if (!elements.changeUsernameForm.checkValidity()) {
@@ -95,5 +95,4 @@ function handleChangeUsernameFormSubmit(event) {
 		elements.changeUsernameForm.reportValidity();
 	}
 }
-//-----------------------------------------------------------------------------------------------//
 </script>

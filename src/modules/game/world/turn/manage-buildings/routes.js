@@ -38,8 +38,8 @@ router.get('/',
 
 // Reserve building name
 router.post('/reserve-building-name',
-	limitGameActionsRate,
 	requireLogin,
+	limitGameActionsRate,
 	requireWorldEntered,
 	requireCanPlayTurn,
 	requireValidation(reserveBuildingNameSchema),
@@ -48,8 +48,8 @@ router.post('/reserve-building-name',
 
 // Cancel building reservation
 router.post('/cancel-building-reservation',
-	limitGameActionsRate,
 	requireLogin,
+	limitGameActionsRate,
 	requireWorldEntered,
 	requireCanPlayTurn,
 	requireValidation(cancelBuildingReservationSchema),

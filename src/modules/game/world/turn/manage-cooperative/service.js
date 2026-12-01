@@ -17,32 +17,154 @@ import {
 	findCooperative,
 	findCooperativeByName,
 	findCooperativeByMember,
-	findCooperativeState,
-	hasCooperativeState,
 	insertCooperative,
 	deleteUnreferencedCooperative,
+	listCooperativeStates,
+	lockCooperativeState,
+	hasCooperativeState,
+	listAllLeaveActions,
+	deleteAllLeaveActions,
 	hasLeaveAction,
 	deleteLeaveAction,
 	insertLeaveAction,
+	listAllInviteActions,
+	deleteAllInviteActions,
+	findInviteActions,
+	deleteInviteActions,
+	insertInviteActions,
+	listAllChosenJoinActions,
+	listAllRandomJoinActions,
+	deleteAllJoinActions,
 	findJoinAction,
 	deleteJoinAction,
 	insertJoinAction,
+	listAllFoundActions,
+	deleteAllFoundActions,
 	findFoundAction,
 	deleteFoundAction,
 	insertFoundAction,
-	findInviteActions,
-	deleteInviteActions,
-	insertInviteActions
+	deleteMembership,
+	countMemberships, 
+	insertMembership
 } from './repository.js';
 
 //===============================================================================================//
 
 // Messages
 const MSG_INVALID_LEAVE	   			 = 'Ongeldige leave';
+const MSG_INVALID_INVITE   			 = 'Ongeldige invite';
 const MSG_INVALID_JOIN	   			 = 'Ongeldige join';
 const MSG_INVALID_FOUND	   			 = 'Ongeldige found';
-const MSG_INVALID_INVITE   			 = 'Ongeldige invite';
 const MSG_INVALID_MANAGE_COOPERATIVE = 'Ongeldige manage cooperative';
+
+// Process
+async function processLeaveActions(trx) {
+	const actions = await listAllLeaveActions(trx);
+	
+	for (const { memberId } of actions) {
+		await deleteMembership({
+			memberId,
+			trx
+		});
+	}
+	
+	await deleteAllLeaveActions(trx);
+}
+
+async function processJoinAndInviteActions(trx) {
+	const chosenJoinActions = await listAllChosenJoinActions(trx);
+	const randomJoinActions = await listAllRandomJoinActions(trx);
+	const inviteActions = await listAllInviteActions(trx);
+	const cooperativeStates = await listCooperativeStates(trx);
+	
+	const invitations = new Set(
+		inviteActions.map(
+			action => `${action.inviteeId}:${action.cooperativeId}`
+		)
+	);
+	
+	const cooperatives = new Map(
+		cooperativeStates.map(cooperative => [
+			cooperative.cooperativeId,
+			{
+				...cooperative,
+				availablePlaces: Number(cooperative.availablePlaces)
+			}
+		])
+	);
+	
+	for (const { applicantId, cooperativeId } of chosenJoinActions) {		
+		const cooperative = cooperatives.get(cooperativeId);
+		
+		if (cooperative.availablePlaces <= 0) continue;
+		
+		const isInvited = invitations.has(`${applicantId}:${cooperativeId}`);
+		
+		if (!isInvited) continue;
+
+		await insertMembership({
+			memberId: applicantId,
+			cooperativeId,
+			trx
+		});
+		
+		cooperative.availablePlaces--;
+	}
+	
+	const openCooperatives = [...cooperatives.values()].filter(
+		cooperative => cooperative.isOpen && cooperative.availablePlaces > 0
+	 );
+
+	
+	for (const { applicantId } of randomJoinActions) {
+		if (openCooperatives.length === 0) break;
+		
+		const randomIndex = Math.floor(
+			Math.random() * openCooperatives.length
+		);
+			
+		const cooperative = openCooperatives[randomIndex];
+		
+		await insertMembership({
+			memberId: applicantId,
+			cooperativeId: cooperative.cooperativeId,
+			trx
+		});
+		
+		cooperative.availablePlaces--;
+		
+		if (cooperative.availablePlaces === 0) {
+			openCooperatives.splice(randomIndex, 1);
+		}
+	}
+	
+	await deleteAllJoinActions(trx);
+	await deleteAllInviteActions(trx);
+}
+
+async function processFoundActions(trx) {
+	const actions = await listAllFoundActions(trx);
+
+	for (const { founderId, 
+				 cooperativeId, 
+				 isOpen, 
+				 capacity } of actions) {
+		await insertCooperativeState({
+			cooperativeId,
+			isOpen,
+			capacity,
+			trx
+		});
+		
+		await insertMembership({
+			memberId: founderId,
+			cooperativeId: cooperativeId,
+			trx
+		});
+	}
+	
+	await deleteAllFoundActions(trx);
+}
 
 //===============================================================================================//
 
@@ -56,30 +178,30 @@ export async function loadActions({ characterId,
 									trx }) {
 	if (characterId === null) {
 		return {
-            leaveAction: null,
-            joinAction: null,
-            foundAction: null,
-            inviteActions: []
+            leave: null,
+            invite: [],
+            join: null,
+            found: null
         };
 	}
 	
 	const [
-		leaveActionExists,
-		joinAction,
-		foundAction,
-		inviteActions
+		leaveExists,
+		invite,
+		join,
+		found
 	] = await Promise.all([
 		hasLeaveAction({ memberId: characterId, trx }),
+		findInviteActions({ inviterId: characterId, trx }),
 		findJoinAction({ applicantId: characterId, trx }),
-		findFoundAction({ founderId: characterId, trx }),
-		findInviteActions({ inviterId: characterId, trx })
+		findFoundAction({ founderId: characterId, trx })
 	]);
 
 	return {
-		leaveAction: leaveActionExists ? true : null,
-		joinAction: joinAction ?? null,
-		foundAction: foundAction ?? null,
-		inviteActions
+		leave: leaveExists ? true : null,
+		invite,
+		join: join ?? null,
+		found: found ?? null
 	};
 }
 
@@ -88,36 +210,41 @@ export async function saveActions({ characterId,
 									actions,
 									trx }) {
 	const { 
-		leaveAction,
-		joinAction,
-		foundAction,
-		inviteActions
+		leave,
+		invite,
+		join,
+		found
 	} = actions;
 
-	const leaveActionExists = leaveAction !== null;
-	const joinActionExists = joinAction !== null;
-	const foundActionExists = foundAction !== null;
-	const inviteActionsExist = inviteActions.length > 0;
+	const leaveExists = leave !== null;
+	const invitesExist = invite.length > 0;
+	const joinExists = join !== null;
+	const foundExists = found !== null;
 	
 	const myCooperative = await findCooperativeByMember({
 		memberId: characterId,
 		trx
 	});
 	
-	const willRemainMember = Boolean(myCooperative && !leaveActionExists);
+	const willRemainMember = Boolean(myCooperative && !leaveExists);
 	
 	// Validate
-	if ([willRemainMember, joinActionExists, foundActionExists].filter(Boolean).length > 1 ||
-		(!willRemainMember && inviteActionsExist))
+	if ([willRemainMember, joinExists, foundExists].filter(Boolean).length > 1 ||
+		(!willRemainMember && invitesExist))
 		throw new BadRequestError(MSG_INVALID_MANAGE_COOPERATIVE);
 	
-	if (foundActionExists) {
-		if (foundAction.capacity < COOPERATIVE.MIN_CAPACITY ||
-			foundAction.capacity > COOPERATIVE.MAX_CAPACITY)
+	if (invitesExist) {
+		if (invite.length > myCooperative.capacity - 1)
+			throw new BadRequestError(MSG_INVALID_INVITE);
+	}
+	
+	if (foundExists) {
+		if (found.capacity < COOPERATIVE.MIN_CAPACITY ||
+			found.capacity > COOPERATIVE.MAX_CAPACITY)
 			throw new BadRequestError(MSG_INVALID_FOUND);
 			
 		const reservedCooperative = await findCooperative({
-			cooperativeId: foundAction.cooperativeId,
+			cooperativeId: found.cooperativeId,
 			trx
 		});
 		
@@ -126,7 +253,7 @@ export async function saveActions({ characterId,
 			throw new BadRequestError(MSG_INVALID_FOUND);
 		
 		const cooperativeStateExists = await hasCooperativeState({
-			cooperativeId: foundAction.cooperativeId,
+			cooperativeId: found.cooperativeId,
 			trx
 		});
 		
@@ -134,14 +261,14 @@ export async function saveActions({ characterId,
 			throw new BadRequestError(MSG_INVALID_FOUND);
 	}
 	
-	if (inviteActionsExist) {
-		if (inviteActions.length > myCooperative.capacity - 1)
-			throw new BadRequestError(MSG_INVALID_INVITE);
-	}
-	
 	// Delete
 	await deleteLeaveAction({
 		memberId: characterId,
+		trx
+	});
+	
+	await deleteInviteActions({
+		inviterId: characterId,
 		trx
 	});
 	
@@ -155,13 +282,8 @@ export async function saveActions({ characterId,
 		trx
 	});
 	
-	await deleteInviteActions({
-		inviterId: characterId,
-		trx
-	});
-	
 	// Insert
-	if (leaveActionExists) {
+	if (leaveExists) {
 		try {
 			await insertLeaveAction({
 				memberId: characterId,
@@ -175,11 +297,26 @@ export async function saveActions({ characterId,
 		}
 	}
 	
-	if (joinActionExists) {
+	if (invitesExist) {
+		try {
+			await insertInviteActions({
+				inviterId: characterId,
+				inviteActions: invite,
+				trx
+			});
+		} catch (err) {
+			if (err.code === 'ER_NO_REFERENCED_ROW_2')
+				throw new BadRequestError(MSG_INVALID_INVITE);
+			
+			throw err;
+		}
+	}
+	
+	if (joinExists) {
 		try {
 			await insertJoinAction({
 				applicantId: characterId,
-				joinAction,
+				joinAction: join,
 				trx
 			});
 		} catch (err) {
@@ -190,11 +327,11 @@ export async function saveActions({ characterId,
 		}
 	}
 	
-	if (foundActionExists) {
+	if (foundExists) {
 		try {
 			await insertFoundAction({
 				founderId: characterId,
-				foundAction,
+				foundAction: found,
 				trx
 			});
 		} catch (err) {
@@ -204,26 +341,15 @@ export async function saveActions({ characterId,
 			throw err;
 		}
 	}
-	
-	if (inviteActionsExist) {
-		try {
-			await insertInviteActions({
-				inviterId: characterId,
-				inviteActions,
-				trx
-			});
-		} catch (err) {
-			if (err.code === 'ER_NO_REFERENCED_ROW_2')
-				throw new BadRequestError(MSG_INVALID_INVITE);
-			
-			throw err;
-		}
-	}
 }
 
 // Process
 export async function processActions(trx) {
+	//await lockCooperativeStates(trx); ?
 	
+	await processLeaveActions(trx);
+	await processJoinAndInviteActions(trx);
+	await processFoundActions(trx);
 }
 
 // Reserve cooperative name

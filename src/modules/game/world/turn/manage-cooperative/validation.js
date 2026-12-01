@@ -18,21 +18,21 @@ const MAX_COOPERATIVE_NAME_LENGTH = 32;
 const COOPERATIVE_NAME_REGEX = /^[\p{L}\p{N}]+(?:[ '\-.:?!&][\p{L}\p{N}]+)*$/u
 
 // Helper schema's
-const leaveActionSchema = z.literal(true).nullable();
+const leaveSchema = z.literal(true).nullable();
 
-const joinActionSchema = z.strictObject({ 
+const inviteSchema = z.strictObject({
+		inviteeId: z.coerce.number().int()
+	});
+
+const joinSchema = z.strictObject({ 
 		cooperativeId: z.coerce.number().int().nullable() 
 	}).nullable();
 
-const foundActionSchema = z.strictObject({
+const foundSchema = z.strictObject({
 		cooperativeId: z.coerce.number().int(),
 		isOpen: z.boolean(),
 		capacity: z.coerce.number().int()
 	}).nullable();
-
-const inviteActionSchema = z.strictObject({
-		inviteeId: z.coerce.number().int()
-	});
 
 const cooperativeNameSchema = z
 	.string()
@@ -45,13 +45,13 @@ const cooperativeNameSchema = z
 
 // Manage cooperative
 export const manageCooperativeSchema = z.strictObject({
-	leaveAction: leaveActionSchema,
-	joinAction: joinActionSchema,
-	foundAction: foundActionSchema,
-	inviteActions: uniqueArray({ 
-			schema: inviteActionSchema, 
+	leave: leaveSchema,
+	invite: uniqueArray({ 
+			schema: inviteSchema, 
 			property: 'inviteeId'
-		})
+		}),
+	join: joinSchema,
+	found: foundSchema
 });
 
 // Reserve cooperative name

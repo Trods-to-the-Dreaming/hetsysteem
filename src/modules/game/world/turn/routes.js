@@ -54,8 +54,8 @@ router.use('/manage-cooperative', 		   manageCooperativeRouter);
 
 // Load turn
 router.post('/load',
-	limitGameActionsRate,
 	requireLogin,
+	limitGameActionsRate,
 	requireWorldEntered,
 	requireCanPlayTurn,
 	handleLoadTurn
@@ -63,8 +63,8 @@ router.post('/load',
 
 // Save turn
 router.post('/save',
-	limitGameActionsRate,
 	requireLogin,
+	limitGameActionsRate,
 	requireWorldEntered,
 	requireCanPlayTurn,
 	requireValidation(saveTurnSchema),
@@ -73,8 +73,8 @@ router.post('/save',
 
 // Cancel turn
 router.post('/cancel',
-	limitGameActionsRate,
 	requireLogin,
+	limitGameActionsRate,
 	requireWorldEntered,
 	requireCanPlayTurn,
 	requireValidation(cancelTurnSchema),

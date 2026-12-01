@@ -32,26 +32,25 @@
 <!------------------------------------------------------------------------------------------------>
 
 <script type="module">
-//-----------------------------------------------------------------------------------------------//
 import { turn } from '/js/turn-flow.js';
-//-----------------------------------------------------------------------------------------------//
+
 let elements;
-//-----------------------------------------------------------------------------------------------//
+
 document.addEventListener('DOMContentLoaded', () => {
 	cacheElements();
 	addEventListeners();
 });
-//===============================================================================================//
+
+// Content loaded
 function cacheElements() {
 	elements = {
 		loadNormalTurn: document.getElementById('load-normal-turn-button'),
 		loadBirthTurn: document.getElementById('load-birth-turn-button')
 	};
 }
-//-----------------------------------------------------------------------------------------------//
+
 function addEventListeners() {
 	elements.loadNormalTurn?.addEventListener('click', () => turn.handleLoad());
 	elements.loadBirthTurn?.addEventListener('click', () => turn.handleLoad());
 }
-//-----------------------------------------------------------------------------------------------//
 </script>

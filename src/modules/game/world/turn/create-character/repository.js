@@ -77,6 +77,21 @@ export function insertCharacterState({ characterId,
 }
 
 // Create character actions
+export function listAllCreateCharacterActions(trx = knex) {
+	return trx('create_character_actions')
+		.select({
+			characterId: 'character_id',
+			jobPreference1Id: 'job_preference_1_id',
+			jobPreference2Id: 'job_preference_2_id',
+			jobPreference3Id: 'job_preference_3_id',
+			recreationPreferenceId: 'recreation_preference_id'
+		});
+}
+
+export function deleteAllCreateCharacterActions(trx = knex) {
+	return trx('create_character_actions').del();
+}
+
 export function findCreateCharacterAction({ characterId,
 											trx = knex }) {
     return trx('create_character_actions')
@@ -111,22 +126,4 @@ export function upsertCreateCharacterAction({ characterId,
 			job_preference_3_id: jobPreference3Id,
 			recreation_preference_id: recreationPreferenceId
 		});
-}
-
-export function listCreateCharacterActions(trx = knex) {
-	return trx('create_character_actions')
-		.select({
-			characterId: 'character_id',
-			jobPreference1Id: 'job_preference_1_id',
-			jobPreference2Id: 'job_preference_2_id',
-			jobPreference3Id: 'job_preference_3_id',
-			recreationPreferenceId: 'recreation_preference_id'
-		});
-}
-
-export function deleteCreateCharacterAction({ characterId,
-											  trx = knex }) {
-	return trx('create_character_actions')
-		.where({ character_id: characterId })
-		.del();
 }

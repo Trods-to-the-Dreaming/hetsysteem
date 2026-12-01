@@ -51,7 +51,7 @@ export async function handleCancelCooperativeReservation(req, res) {
 		cooperativeId
 	});
 	
-	return res.json({});
+	return res.json({ success: true });
 }
 
 // Get cooperative

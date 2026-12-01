@@ -29,9 +29,7 @@ export async function handleReserveBuildingName(req, res) {
 			buildingName 
 		});
 		
-		return res.json({ 
-			data: building
-		});
+		return res.json({ building });
 	} catch (err) {
 		if (err instanceof GameError) {
 			return res.status(err.status).json({
@@ -54,5 +52,5 @@ export async function handleCancelBuildingReservation(req, res) {
 		buildingId
 	});
 	
-	return res.json({});
+	return res.json({ success: true });
 }

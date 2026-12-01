@@ -95,7 +95,7 @@ import {
 	findBuildings,
 	findReservedBuildings,
 	findConstructionSites,
-	insertBuilding,
+	//insertBuilding,
 	deleteUnreferencedBuildings,
 	findEmployeeContracts,
 	findEmployerContracts,
@@ -481,13 +481,25 @@ export function loadTurn({ userId,
 
 		const phaseURLs = loadPhaseURLs(characterState);
 		
+		const now = new Date();
+		const nextProcessAt = new Date(now);
+
+		nextProcessAt.setUTCHours(2, 0, 0, 0);
+
+		if (nextProcessAt <= now) {
+		  nextProcessAt.setUTCDate(nextProcessAt.getUTCDate() + 1);
+		}
+
+		const expiresAt = nextProcessAt.getTime();
+		
 		return {
 			type: characterState ? 'normal' : 'birth',
 			constants,
 			character: characterData,
 			phaseActions,
 			phaseURLs,
-			isSaved
+			isSaved,
+			expiresAt
 		};
 	});
 }
@@ -575,19 +587,19 @@ export function cancelTurn({ userId,
 
 // Process turn
 export async function processTurn() {
-	/*const [runId] = await startProcessActions();
+	const [runId] = await startProcessActions();
 	
 	try {
 		await knex.transaction(async (trx) => {
-			await processCreateCharacter(trx);
-			await processManageBuildings(trx);
+			await processCreateCharacterActions(trx);
+			/*await processManageBuildings(trx);
 			await processManageEmploymentContracts(trx);
 			await processManageRentalAgreements(trx);
 			await processProduce(trx);
 			await processTrade(trx);
 			await processShare(trx);
-			await processConsume(trx);
-			await processManageCooperative(trx);
+			await processConsume(trx);*/
+			await processManageCooperativeActions(trx);
 			//await processFinishTurn(trx);
 		});
 
@@ -603,5 +615,5 @@ export async function processTurn() {
 		});
 		
 		throw err;
-	}*/
+	}
 }

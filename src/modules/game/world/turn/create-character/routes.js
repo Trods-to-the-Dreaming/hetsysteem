@@ -16,8 +16,7 @@ import {
 import { reserveCharacterNameSchema } from './validation.js';
 import {
 	showCreateCharacter,
-	handleReserveCharacterName,
-	showNoNewCharacters
+	handleReserveCharacterName
 } from './controller.js';
 
 //===============================================================================================//
@@ -34,20 +33,12 @@ router.get('/',
 
 // Reserve character name
 router.post('/reserve-character-name',
-	limitGameActionsRate,
 	requireLogin,
+	limitGameActionsRate,
 	requireWorldEntered,
 	requireCanPlayTurn,
 	requireValidation(reserveCharacterNameSchema),
 	handleReserveCharacterName
-);
-
-// No new characters
-router.get('/no-new-characters',
-	requireLogin,
-	requireWorldEntered,
-	requireCanPlayTurn,
-	showNoNewCharacters
 );
 
 //===============================================================================================//

@@ -130,8 +130,7 @@ export function findBuildings({ characterId,
 		.select({
 			buildingId: 'b.id',
 			name: 'b.name',
-			buildingTypeId: 'bs.building_type_id',
-			size: 'bs.size'
+			buildingTypeId: 'bs.building_type_id'
 		})
 		.innerJoin('buildings as b', 'bs.building_id', 'b.id')
 		.where({ 'b.owner_id': characterId })
@@ -167,7 +166,7 @@ export function findConstructionSites({ characterId,
 		.orderBy('cs.target_building_type_id');
 }
 
-export function insertBuilding({ characterId, 
+/*export function insertBuilding({ characterId, 
 								 worldId, 
 								 buildingName, 
 								 trx = knex }) {
@@ -177,7 +176,7 @@ export function insertBuilding({ characterId,
 			world_id: worldId, 
 			name: buildingName
 		});
-}
+}*/
 
 export function deleteUnreferencedBuildings({ ownerId,
 											  trx = knex }) {
@@ -200,14 +199,14 @@ export function findEmployeeContracts({ characterId,
 	return trx('employment_contracts as ec')
 		.select({
 			id: 'ec.id',
-			buildingName: 'cb.name',
+			buildingName: 'b.name',
 			workingHours: 'ec.working_hours',
 			hourlyWage: 'ec.hourly_wage',
 			employerFirstName: 'c.first_name',
 			employerLastName: 'c.last_name'
 		})
-		.innerJoin('character_buildings as cb', 'ec.workplace_id', 'cb.id')
-		.innerJoin('characters as c', 'cb.character_id', 'c.id')
+		.innerJoin('buildings as b', 'ec.workplace_id', 'b.id')
+		.innerJoin('characters as c', 'b.owner_id', 'c.id')
 		.where({ 'ec.employee_id': characterId });
 }
 

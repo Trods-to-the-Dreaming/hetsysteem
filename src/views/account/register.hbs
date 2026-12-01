@@ -54,18 +54,18 @@
 <!------------------------------------------------------------------------------------------------>
 
 <script type="module">
-//-----------------------------------------------------------------------------------------------//
 import { validateUsername } from '/js/username.validation.js';
 import { validatePassword } from '/js/password.validation.js';
 import { validateInvitationToken } from '/js/invitation-token.validation.js';
-//-----------------------------------------------------------------------------------------------//
+
 let elements;
-//-----------------------------------------------------------------------------------------------//
+
 document.addEventListener('DOMContentLoaded', () => {
 	cacheElements();
 	addEventListeners();
 });
-//===============================================================================================//
+
+// Content loaded
 function cacheElements() {
 	elements = {
 		username: document.getElementById('username-input'),
@@ -76,7 +76,7 @@ function cacheElements() {
 		registerForm: document.getElementById('register-form')
 	};
 }
-//-----------------------------------------------------------------------------------------------//
+
 function addEventListeners() {
 	elements.username.addEventListener('input', handleUsernameInput);
 	elements.password.addEventListener('input', handlePasswordInput);
@@ -84,19 +84,20 @@ function addEventListeners() {
 	elements.invitationToken.addEventListener('input', handleInvitationTokenInput);
 	elements.registerForm.addEventListener('submit', handleRegisterSubmit);
 }
-//===============================================================================================//
+
+// Event handlers
 function handleUsernameInput() {
 	clearError();
 	
 	validateUsername(elements.username);
 }
-//-----------------------------------------------------------------------------------------------//
+
 function handlePasswordInput() {
 	clearError();
 	
 	validatePassword(elements.password);
 }
-//-----------------------------------------------------------------------------------------------//
+
 function handleConfirmedPasswordInput() {
 	clearError();
 	
@@ -106,7 +107,7 @@ function handleConfirmedPasswordInput() {
 		elements.confirmedPassword.setCustomValidity('');
 	}
 }
-//-----------------------------------------------------------------------------------------------//
+
 function handleInvitationTokenInput() {
 	clearError();
 
@@ -116,25 +117,26 @@ function handleInvitationTokenInput() {
 	
 	validateInvitationToken(elements.invitationToken);
 }
-//-----------------------------------------------------------------------------------------------//
+
 function handleRegisterSubmit(event) {
 	if (!elements.registerForm.checkValidity()) {
 		event.preventDefault();
 		elements.registerForm.reportValidity();
 	}
 }
-//===============================================================================================//
+
+// Helper functions
 function clearError() {
 	elements.registerError.textContent = '';
 }
-//-----------------------------------------------------------------------------------------------//
+
 function getRawCursorPosition() {
 	return elements.invitationToken.value
 		.slice(0, elements.invitationToken.selectionStart)
 		.replace(/[^A-Z0-9]/gi, '')
 		.length;
 }
-//-----------------------------------------------------------------------------------------------//
+
 function formatInvitationToken(token) {
     const raw = token
 		.replace(/[^A-Za-z0-9]/g, '')
@@ -143,7 +145,7 @@ function formatInvitationToken(token) {
 
 	return raw.match(/.{1,4}/g)?.join('-') ?? '';
 }
-//-----------------------------------------------------------------------------------------------//
+
 function restoreCursorPosition(rawCursorPos) {
 	let count = 0;
 	let cursor = elements.invitationToken.value.length;
@@ -159,5 +161,4 @@ function restoreCursorPosition(rawCursorPos) {
 
 	elements.invitationToken.setSelectionRange(cursor, cursor);
 }
-//-----------------------------------------------------------------------------------------------//
 </script>

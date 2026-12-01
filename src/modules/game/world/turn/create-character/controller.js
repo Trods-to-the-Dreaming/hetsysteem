@@ -30,12 +30,6 @@ export async function handleReserveCharacterName(req, res) {
 		return res.json({ character });
 	} catch (err) {
 		if (err instanceof GameError) {
-			if (err.code === GAME_ERROR.NO_NEW_CHARACTERS.code) {
-				return res.status(err.status).json({
-					redirect: '/game/world/turn/create-character/no-new-characters'
-				});
-			}
-			
 			return res.status(err.status).json({
 				error: err.message
 			});
@@ -43,9 +37,4 @@ export async function handleReserveCharacterName(req, res) {
 
 		throw err;
 	}
-}
-
-// No new characters
-export function showNoNewCharacters(req, res) {
-	return res.render('game/world/turn/create-character/no-new-characters');
 }

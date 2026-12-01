@@ -38,14 +38,14 @@
 <!------------------------------------------------------------------------------------------------>
 
 <script type="module">
-//-----------------------------------------------------------------------------------------------//
 let elements;
-//-----------------------------------------------------------------------------------------------//
+
 document.addEventListener('DOMContentLoaded', () => {
 	cacheElements();
 	addEventListeners();
 });
-//===============================================================================================//
+
+// Content loaded
 function cacheElements() {
 	elements = {
 		username: document.getElementById('username-input'),
@@ -53,14 +53,14 @@ function cacheElements() {
 		loginError: document.getElementById('login-error')
 	};
 }
-//-----------------------------------------------------------------------------------------------//
+
 function addEventListeners() {
 	elements.username.addEventListener('input', clearError);
 	elements.password.addEventListener('input', clearError);
 }
-//===============================================================================================//
+
+// Event handlers
 function clearError() {
 	elements.loginError.textContent = '';
 }
-//-----------------------------------------------------------------------------------------------//
 </script>

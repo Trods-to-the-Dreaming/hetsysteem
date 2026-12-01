@@ -17,10 +17,10 @@ import {
 	insertCharacter,
 	updateCharacter,
 	insertCharacterState,
+	listAllCreateCharacterActions,
+	deleteAllCreateCharacterActions,
 	findCreateCharacterAction,
-	upsertCreateCharacterAction,
-	listCreateCharacterActions,
-	deleteCreateCharacterAction
+	upsertCreateCharacterAction
 } from './repository.js';
 
 //===============================================================================================//
@@ -81,7 +81,8 @@ export async function saveActions({ characterId,
 
 // Process
 export async function processActions(trx) {
-	const actions = await listCreateCharacterActions(trx);
+	const actions = await listAllCreateCharacterActions(trx);
+	
 	for (const action of actions) {
 		const {
 			characterId,
@@ -99,12 +100,9 @@ export async function processActions(trx) {
 			recreationPreferenceId,
 			trx
 		});
-
-		await deleteCreateCharacterAction({
-			characterId,
-			trx
-		});
 	}
+	
+	await deleteAllCreateCharacterActions(trx);
 }
 
 // Reserve character name

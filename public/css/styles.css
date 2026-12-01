@@ -1044,6 +1044,11 @@ body.modal-open {
 }
 
 /*************************************************************************************************/
+.list-unstyled {
+  padding-left: 0;
+  list-style: none;
+}
+
 .list-compact {
   display: block flex;
   flex-direction: column;

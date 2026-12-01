@@ -2,7 +2,7 @@ export const GAME_ERROR = Object.freeze({
 	NO_NEW_CHARACTERS: {
 		code: 'NO_NEW_CHARACTERS',
 		status: 409,
-		message: 'Het personage kan niet worden aangemaakt, omdat de wereld ondertussen vol is.'
+		message: 'Er is geen plaats meer voor nieuwe personages.'
 	},
 	CHARACTER_NAME_TAKEN: {
 		code: 'CHARACTER_NAME_TAKEN',

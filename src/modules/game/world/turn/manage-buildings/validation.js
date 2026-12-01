@@ -12,11 +12,11 @@ const MAX_BUILDING_NAME_LENGTH = 32;
 const BUILDING_NAME_REGEX = /^[\p{L}\p{N}]+(?:[ '\-.:?!&][\p{L}\p{N}]+)*$/u
 
 // Helper schema's
-const demolishActionSchema = z.strictObject({
+const demolishSchema = z.strictObject({
 	buildingId: z.coerce.number().int().positive()
 });
 
-const constructActionSchema = z.strictObject({
+const constructSchema = z.strictObject({
 	buildingId: z.coerce.number().int().positive(),
 	buildingTypeId: z.coerce.number().int().positive()
 });
@@ -32,12 +32,12 @@ const buildingNameSchema = z
 
 // Manage buildings
 export const manageBuildingsSchema = z.strictObject({
-	demolishActions: uniqueArray({ 
-			schema: demolishActionSchema, 
+	demolish: uniqueArray({ 
+			schema: demolishSchema, 
 			property: 'buildingId'
 		}),
-	constructActions: uniqueArray({ 
-			schema: constructActionSchema, 
+	construct: uniqueArray({ 
+			schema: constructSchema, 
 			property: 'buildingId'
 		})
 });
