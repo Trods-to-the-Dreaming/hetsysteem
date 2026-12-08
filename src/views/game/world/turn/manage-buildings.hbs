@@ -53,7 +53,7 @@ await turn.phase.checkAccess('manageBuildings');
 					<label class="form-label">
 						Vink de gebouwen aan:
 					</label>
-					<ul id="demolishable-buildings-ul" class="list-unstyled"></ul>
+					<ul id="remaining-buildings-ul" class="list-unstyled"></ul>
 				</div>
 				
 				<button id="demolish-button" class="mt-lg btn btn--primary" type="submit">
@@ -136,82 +136,59 @@ turn.phase.load = function() {
 	const buildingTypes = turn.storage.load('constants.buildingTypes');
 	const tiles = turn.storage.load('character.tiles');
 	const buildings = turn.storage.load('character.buildings');
-	const reservedBuildings = turn.storage.load('character.reservedBuildings');
 	const constructionSites = turn.storage.load('character.constructionSites');
 	
 	const constructibleBuildingTypes = 
-		buildingTypes.filter((b) => b.isConstructible);
-	
+		buildingTypes.filter((bt) => bt.isConstructible);
 	const buildingTypesById = Object.fromEntries(
-		buildingTypes.map((b) => [b.id, b])
+		buildingTypes.map((bt) => [bt.id, bt])
 	);
-	
-	const reservedBuildingsById = Object.fromEntries(
-		reservedBuildings.map((rb) => [rb.buildingId, rb])
-	);
-	
 	const constructionSitesById = Object.fromEntries(
-		constructionSites.map((cs) => [cs.buildingId, cs])
+		constructionSites.map((cs) => [cs.id, cs])
 	);
-	
 	const demolishedIds = new Set(
-		(actions.demolish ?? []).map((a) => a.buildingId)
+		actions.demolish.map((d) => d.buildingId)
 	);
 	
-	const existingBuildings = buildings.map(
-		({ buildingId, name, buildingTypeId }) => {
-			const baseType = buildingTypesById[buildingTypeId];
-
-			if (baseType.slug === 'construction-site') {
-				const site = ownedConstructionSitesById[buildingId];
-				const buildingType = buildingTypesById[site.buildingTypeId];
-
-				return {
-					buildingId,
-					name,
-					buildingTypeId: site.buildingTypeId,
-					type: buildingType.name,
-					bricksUsed: site.bricksUsed,
-					bricksNeeded: site.bricksNeeded,
-					isDemolished: demolishedIds.has(buildingId)
-				};
-			}
-
-			return {
-				buildingId,
-				name,
-				buildingTypeId,
-				type: baseType.name,
-				bricksUsed: null,
-				bricksNeeded: null,
-				isDemolished: demolishedIds.has(buildingId)
-			};
-		});
-		
-	const newBuildings = actions.construct.map(
-		({ buildingId, buildingTypeId }) => {
-			const reservedBuilding = reservedBuildingsById[buildingId];
-			const buildingType = buildingTypesById[buildingTypeId];
+	const allBuildings = buildings
+		.map(building => {
+			const buildingType = buildingTypesById[building.buildingTypeId];
+			
+			const constructionSite = buildingType.slug === 'construction-site'
+				? constructionSitesById[building.id]
+				: null;
+			
+			const constructionSiteType = constructionSite
+				? buildingTypesById[constructionSite.targetBuildingTypeId]
+				: null;
 			
 			return {
-				buildingId,
-				name: reservedBuilding.name,
-				buildingTypeId,
-				type: buildingType.name
+				buildingId: building.id,
+				buildingName: building.name,
+				buildingTypeId: constructionSiteType?.id ?? buildingType.id,
+				buildingTypeName: constructionSiteType?.name ?? buildingType.name,
+				bricksUsed: constructionSite?.bricksUsed ?? null,
+				bricksNeeded: constructionSite?.bricksNeeded ?? null
 			};
 		});
+	
+	actions.demolish = 
+		allBuildings.filter(building => demolishedIds.has(building.buildingId));
 		
-	const usedTiles = 
-		existingBuildings.filter((db) => !db.isDemolished).length +	newBuildings.length;
+	const remainingBuildings = 
+		allBuildings.filter(building => !demolishedIds.has(building.buildingId));
 		
-	const freeTiles = tiles - usedTiles;
+	const freeTiles = 
+		tiles
+		- allBuildings.length
+		+ actions.demolish.length
+		- actions.construct.length;
 	
 	constants = { constructibleBuildingTypes };
 	character = {
-		existingBuildings,
-		newBuildings,
+		remainingBuildings,
 		freeTiles
-	};	
+	};
 	
 	cacheElements();
 	createModals();
@@ -220,21 +197,6 @@ turn.phase.load = function() {
 }
 
 turn.phase.save = function() {
-	character.existingBuildings.forEach((eb) => {
-		if (eb.isDemolished) {
-			actions.demolish.push({
-				buildingId: eb.buildingId
-			});
-		}
-	});
-	
-	character.newBuildings.forEach((nb) => {
-		actions.construct.push({
-			buildingId: nb.buildingId,
-			buildingTypeId: nb.buildingTypeId
-		});
-	});
-	
 	turn.storage.save({ key: 'phaseActions.manageBuildingsActions', value: actions });
 }
 
@@ -244,11 +206,15 @@ turn.phase.updateUI = function() {
 	renderFreeTiles();
 }
 
+turn.phase.confirm = function () {
+    return true;
+};
+
 // Load
 function cacheElements() {
 	elements = {
 		openDemolishModal: document.getElementById('open-demolish-modal-button'),
-		demolishableBuildings: document.getElementById('demolishable-buildings-ul'),
+		remainingBuildings: document.getElementById('remaining-buildings-ul'),
 		demolishForm: document.getElementById('demolish-form'),
 		demolish: document.getElementById('demolish-actions-ul'),
 		
@@ -275,8 +241,9 @@ function createModals() {
 
 function addEventListeners() {
 	elements.demolishForm.addEventListener('submit', handleDemolish);
-	elements.constructForm.addEventListener('submit', handleConstruct);
+	
 	elements.buildingName.addEventListener('input', handleBuildingNameInput);
+	elements.constructForm.addEventListener('submit', handleConstruct);
 }
 
 function initializeControls() {
@@ -288,287 +255,265 @@ function initializeControls() {
 }
 
 // Event handlers
-function handleDemolish() {
-	const checkboxes = elements.demolishableBuildings
+function handleDemolish(event) {
+	event.preventDefault();
+	
+	const checkboxes = elements.remainingBuildings
 		.querySelectorAll('input[type="checkbox"]:checked');
 
 	checkboxes.forEach((checkbox) => {
-		const characterBuildingId = Number(checkbox.dataset.characterBuildingId);
-		const building = character.existingBuildings.find(
-			(eb) => eb.characterBuildingId === characterBuildingId
-		);
+		moveBuilding({ 
+			from: character.remainingBuildings, 
+			to: actions.demolish, 
+			id: Number(checkbox.dataset.buildingId)
+		});
 		
-		building.isDemolished = true;
 		character.freeTiles++;
 	});
 	
+	character.remainingBuildings.sort(sortBuildings);
+	actions.demolish.sort(sortBuildings);
+	
 	turn.phase.updateUI();
 	
-	turn.phase.demolishModal.hide();
+	modals.demolish.hide();
 }
 
 async function handleConstruct(event) {
 	event.preventDefault();
 	
-	if (!elements.constructForm.reportValidity()) return;
+	const result = await reserveBuildingName(elements.buildingName.value);
 	
-	const reserved = await reserveBuildingName(elements.buildingName.value);
-	if (!reserved) return;
+	if (!result)
+		return;
 	
-	const buildingId = Number(elements.buildingType.value);
+	if (result.error) {
+		elements.buildingNameError.textContent = result.error;
+		return;
+	}
 	
-	const building = constants.constructibleBuildings.find((b) => b.id === buildingId);
+	const typeId = Number(elements.buildingType.value);
+	const type = constants.constructibleBuildingTypes.find((cbt) => cbt.id === typeId);
 	
-	character.newBuildings.push({
-		characterBuildingId: reserved.characterBuildingId,
-		name: reserved.name,
-		buildingId,
-		type: building.type
+	actions.construct.push({
+		buildingId: result.building.id,
+		buildingName: result.building.name,
+		buildingTypeId: type.id,
+		buildingTypeName: type.name
 	});
 
 	character.freeTiles--;
+	
+	actions.construct.sort(sortBuildings);
 
 	turn.phase.updateUI();
-	turn.phase.constructModal.hide();
+	
+	modals.construct.hide();
 }
 
 function handleBuildingNameInput() {
 	elements.buildingNameError.textContent = '';
 	
-	const args = {
+	validateName({
 		nameInput: elements.buildingName,
 		minLength: 2,
 		maxLength: 32,
 		regex: /^[\p{L}\p{N}]+(?:[ '\-.:?!&][\p{L}\p{N}]+)*$/u
-	};
-	
-	validateName(args);
+	});
 }
 
 // Update UI
 function renderDemolishList() {
+	elements.remainingBuildings.innerHTML = '';
 	elements.demolish.innerHTML = '';
-	elements.demolishableBuildings.innerHTML = '';
 	
-	character.existingBuildings.forEach((eb) => {
-		if (eb.isDemolished) {
-			// Add to demolish actions list
-			const li = document.createElement('li');
-			li.className = 'list-item-justify';
-			li.dataset.characterBuildingId = eb.characterBuildingId;
-			
-			const span = document.createElement('span');
-			span.innerHTML = createBuildingLabel(eb);
-			li.appendChild(span);
-			
-			const button = document.createElement('button');
-			button.type = 'button';
-			button.classList.add('btn-close');
-			button.disabled = turn.phase.disabled || (character.freeTiles === 0);
-			button.addEventListener('click', () => {
-				if (button.disabled) return;
-				button.disabled = true;
-				
-				eb.isDemolished = false;
-				character.freeTiles--;
-				
-				turn.phase.updateUI();
-			});
-			
-			li.appendChild(button);
-			elements.demolish.appendChild(li);
-		} else {
-			// Add to demolishable buildings list
-			const li = document.createElement('li');
-			li.className = 'form-check';
-			
-			const input = document.createElement('input');
-			input.id = 'demolish_' + eb.characterBuildingId;
-			input.className = 'form-check-input';
-			input.type = 'checkbox';
-			input.dataset.characterBuildingId = eb.characterBuildingId;
-			li.appendChild(input);
-			
-			const label = document.createElement('label');
-			label.htmlFor = input.id;
-			label.className = 'form-check-label';
-			label.innerHTML = createBuildingLabel(eb);
-			li.appendChild(label);
-			
-			elements.demolishableBuildings.appendChild(li);
-		}
+	character.remainingBuildings.forEach((rb) => {
+		const li = document.createElement('li');
+		li.className = 'form-check';
+		
+		const input = document.createElement('input');
+		input.id = 'demolish_' + rb.buildingId;
+		input.className = 'form-check-input';
+		input.type = 'checkbox';
+		input.dataset.buildingId = rb.buildingId;
+		li.appendChild(input);
+		
+		const label = document.createElement('label');
+		label.htmlFor = input.id;
+		label.className = 'form-check-label';
+		label.innerHTML = createBuildingLabel({ 
+			name: rb.buildingName,
+			typeName: rb.buildingTypeName,
+			bricksUsed: rb.bricksUsed,
+			bricksNeeded: rb.bricksNeeded
+		});	
+		
+		li.appendChild(label);
+		elements.remainingBuildings.appendChild(li);
 	});
 	
-	// Show/hide demolish actions list
-	if (elements.demolish.children.length === 0) {
-		elements.demolish.classList.add('d-none');
-	} else {
-		elements.demolish.classList.remove('d-none');
-	}
+	actions.demolish.forEach((d) => {
+		const li = document.createElement('li');
+		li.className = 'list-item-justify';
+		
+		const span = document.createElement('span');
+		span.innerHTML = createBuildingLabel({ 
+			name: d.buildingName,
+			typeName: d.buildingTypeName,
+			bricksUsed: d.bricksUsed,
+			bricksNeeded: d.bricksNeeded
+		});
+		li.appendChild(span);
+		
+		const button = document.createElement('button');
+		button.type = 'button';
+		button.classList.add('btn-close');
+		button.disabled = turn.phase.disabled || (character.freeTiles === 0);
+		
+		button.addEventListener('click', () => {
+			if (button.disabled) 
+				return;
+
+			moveBuilding({ 
+				from: actions.demolish, 
+				to: character.remainingBuildings,
+				id: d.buildingId
+			});
+			character.freeTiles--;
+
+			turn.phase.updateUI();
+		});
+		
+		li.appendChild(button);
+		elements.demolish.appendChild(li);
+	});
 	
-	// Enable/disable demolish window
-	let areAllBuildingsDemolished = true;
-	for (const eb of character.existingBuildings) {
-		if (!eb.isDemolished) {
-			areAllBuildingsDemolished = false;
-			break;
-		}
-	}
-	elements.openDemolishModal.disabled = areAllBuildingsDemolished || turn.phase.disabled;
+	elements.demolish.classList.toggle(
+		'd-none',
+		actions.demolish.length === 0
+	);
+	
+	elements.openDemolishModal.disabled = 
+		character.remainingBuildings.length === 0
+		|| turn.phase.disabled;
 }
 
 function renderConstructList() {
 	elements.construct.innerHTML = '';
 	
-	character.newBuildings.forEach((nb, index) => {
-		// Add to construct actions list
+	actions.construct.forEach((c) => {
 		const li = document.createElement('li');
 		li.className = 'list-item-justify';
-		li.dataset.characterBuildingId = nb.characterBuildingId;
 		
 		const span = document.createElement('span');
-		span.innerHTML = createBuildingLabel(nb);
+		span.innerHTML = createBuildingLabel({ 
+			name: c.buildingName,
+			typeName: c.buildingTypeName
+		});
 		li.appendChild(span);
 		
 		const button = document.createElement('button');
 		button.type = 'button';
 		button.classList.add('btn-close');
 		button.disabled = turn.phase.disabled;
+		
 		button.addEventListener('click', async () => {
-			if (button.disabled) return;
-			button.disabled = true;
+			if (button.disabled) 
+				return;
 			
-			character.newBuildings.splice(index, 1);
+			const result = await cancelBuildingName(c.buildingId);
+			
+			if (!result?.success)
+				return;
+			
+			const index = actions.construct.findIndex(
+				newBuilding => newBuilding.buildingId === c.buildingId
+			);
+			
+			actions.construct.splice(index, 1);
 			character.freeTiles++;
 			
 			turn.phase.updateUI();
-			
-			await cancelBuildingName(nb.characterBuildingId);
 		});
 		
 		li.appendChild(button);
 		elements.construct.appendChild(li);
 	});
 	
+	elements.construct.classList.toggle(
+		'd-none',
+		actions.construct.length === 0
+	);
+	
 	elements.buildingType.value = '';
 	elements.buildingName.value = '';
 	
-	// Show/hide construct actions list
-	if (elements.construct.children.length === 0) {
-		elements.construct.classList.add('d-none');
-	} else {
-		elements.construct.classList.remove('d-none');
-	}
-	
-	// Enable/disable construct window
-	const areAllTilesOccupied = (character.freeTiles === 0);
-	elements.openConstructModal.disabled = areAllTilesOccupied || turn.phase.disabled;
+	elements.openConstructModal.disabled = 
+		character.freeTiles === 0
+		|| turn.phase.disabled;
 }
-//-----------------------------------------------------------------------------------------------//
+
 function renderFreeTiles() {
 	elements.freeTiles.textContent = character.freeTiles;
 }
 
 // Fetch
-async function reserveBuildingName() {
+async function reserveBuildingName(buildingName) {
 	try {
 		const json = turn.fetchJson({
-			url: '/game/turn/manage-buildings/reserve-building-name',
-			body: { buildingName: elements.buildingName.value }
+			url: '/game/world/turn/manage-buildings/reserve-building-name',
+			body: { buildingName }
 		});
 
-		if (json === null) 
-			return null;
-		
-		if (json.error) {
-			elements.buildingNameError.textContent = json.error;
-			return null;
-		}
-		
-		return json.building;
-		
-		/*const reserved = {
-			characterBuildingId: json.data.characterBuildingId,
-			name: json.data.characterBuildingName
-		};
-		
-		const ownedReservedBuildings = turn.storage.load('characterState.ownedReservedBuildings');
-		ownedReservedBuildings.push(reserved);
-		turn.storage.save('characterState.ownedReservedBuildings', ownedReservedBuildings);
-		
-		return reserved;*/
+		return json;
 	} catch (err) {
 		turn.showNetworkError();
 		return null;
 	}
 }
 
-
-async function cancelCooperativeName() {
+async function cancelBuildingName(buildingId) {
 	try {
 		const json = await turn.fetchJson({
-			url: '/game/world/turn/manage-cooperative/cancel-cooperative-name', 
-			body: { cooperativeId: actions.found.cooperativeId }
+			url: '/game/world/turn/manage-buildings/cancel-building-reservation', 
+			body: { buildingId }
 		});
 		
-		if (json === null) 
-			return false;
-
-		return true;
+		return json;
 	} catch (err) {
 		turn.showNetworkError();
 		return false;
 	}
 }
 
-async function cancelBuildingName() {
-	try {
-		const json = await turn.fetchJson({
-			url: '/game/world/turn/manage-buildings/cancel-building-name', 
-			body: { buildingId: actions.found.cooperativeId }
-		});
-		
-		if (json === null) 
-			return false;
-
-		return true;
-		
-		
-		/*const res = await fetch('/game/turn/cancel-building-name', {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ characterBuildingId })
-		});
-		
-		const json = await res.json();
-		
-		if (json.redirect) {
-			location.replace(json.redirect);
-			return;
-		}
-		
-		let ownedReservedBuildings = turn.storage.load('characterState.ownedReservedBuildings');
-		ownedReservedBuildings = ownedReservedBuildings.filter(
-                (orb) => orb.characterBuildingId !== characterBuildingId
-            );
-		turn.storage.save('characterState.ownedReservedBuildings', ownedReservedBuildings);*/
-	} catch (err) {
-		turn.showNetworkError();
-		return false;
-	}
-}
-//-----------------------------------------------------------------------------------------------//
+// Helper
 function createBuildingLabel({ name, 
-							   type, 
+							   typeName, 
 							   bricksUsed, 
 							   bricksNeeded }) {
-  const parts = [ type ];
+	const info = [ typeName ];
 
-  if (bricksUsed != null && bricksNeeded != null) {
-    parts.push(`${bricksUsed}/${bricksNeeded} voltooid`);
-  }
+	if (bricksUsed && bricksNeeded) {
+		info.push(`${bricksUsed}/${bricksNeeded} voltooid`);
+	}
 
-  return `${name} <small>(${parts.join(', ')})</small>`;
+	return `${name} <small>(${info.join(', ')})</small>`;
 }
-//-----------------------------------------------------------------------------------------------//
+
+function moveBuilding({ from, 
+						to, 
+						id }) {
+    const index = from.findIndex(
+        building => building.buildingId === id
+    );
+
+    const [building] = from.splice(index, 1);
+
+    to.push(building);
+}
+
+function sortBuildings(a, b) {
+    return a.buildingTypeName.localeCompare(b.buildingTypeName) || 
+		   a.buildingName.localeCompare(b.buildingName);
+}
 </script>

@@ -324,7 +324,10 @@ turn.handleSave = async function() {
 
 turn.handleCancel = async function() {	
 	try {
-		const json = await turn.fetchJson({ url: '/game/world/turn/cancel' });
+		const json = await turn.fetchJson({ 
+			url: '/game/world/turn/cancel',
+			body: {}			
+		});
 		
 		if (json === null)
 			return;

@@ -97,6 +97,7 @@ turn.phase.reset = function() {
 }
 
 turn.phase.load = function() {
+	actions = turn.storage.load('phaseActions.createCharacterActions');
 	constants = {
 		jobTypes: turn.storage.load('constants.jobTypes'),
 		recreationTypes: turn.storage.load('constants.recreationTypes')
@@ -105,7 +106,6 @@ turn.phase.load = function() {
 		firstName: turn.storage.load('character.firstName'),
 		lastName: turn.storage.load('character.lastName')
 	};
-	actions = turn.storage.load('phaseActions.createCharacterActions');
 	
 	cacheElements();
 	addEventListeners();

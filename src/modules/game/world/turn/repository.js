@@ -116,7 +116,7 @@ export function findProducts({ characterId,
 							   trx = knex }) {
 	return trx('products')
 		.select({
-			productTypeId: 'product_type_id',
+			typeId: 'product_type_id',
 			quantity: 'quantity'
 		})
 		.where({ 'owner_id': characterId })
@@ -128,7 +128,7 @@ export function findBuildings({ characterId,
 								trx = knex }) {
 	return trx('building_states as bs')
 		.select({
-			buildingId: 'b.id',
+			id: 'b.id',
 			name: 'b.name',
 			buildingTypeId: 'bs.building_type_id'
 		})
@@ -141,7 +141,7 @@ export function findReservedBuildings({ characterId,
 										trx = knex }) {
 	return trx('buildings as b')
 		.select({
-			bBuildingId: 'b.id',
+			id: 'b.id',
 			name: 'b.name'
 		})
 		.whereNotIn('b.id', function() {

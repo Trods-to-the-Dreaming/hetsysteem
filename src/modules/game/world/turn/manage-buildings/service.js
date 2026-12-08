@@ -16,6 +16,7 @@ import {
 	findCharacterState,
 	findBuildingsWithState,
 	findBuildingsWithoutState,
+	insertBuilding,
 	deleteBuilding,
 	deleteUnreferencedBuilding,
 	insertBuildingState,

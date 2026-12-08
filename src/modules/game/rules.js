@@ -5,12 +5,12 @@ export const BIRTH_PHASES = [
 ];
 export const NORMAL_PHASES = [
 	'manageBuildings',
-	'manageEmploymentContracts',
+	/*'manageEmploymentContracts',
 	'manageRentalAgreements',
 	'produce',
 	'trade',
 	'share',
-	'consume',
+	'consume',*/
 	'manageCooperative'
 ];
 

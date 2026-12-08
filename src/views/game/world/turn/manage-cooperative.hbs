@@ -217,7 +217,7 @@ import { validateName } from '/js/name.validation.js';
 
 let elements;
 let modals;
-let isBirthTurn;
+let constants;
 let character;
 let actions;
 
@@ -238,9 +238,9 @@ turn.phase.reset = function() {
 }
 
 turn.phase.load = function() {
-	isBirthTurn = turn.storage.load('type') === 'birth';
-	character = { cooperative: turn.storage.load('character.cooperative') };
 	actions = turn.storage.load('phaseActions.manageCooperativeActions');
+	constants = { isBirthTurn: turn.storage.load('type') === 'birth' };
+	character = { cooperative: turn.storage.load('character.cooperative') };
 	
 	cacheElements();
 	createModals();
@@ -513,6 +513,7 @@ function renderInvite() {
 				return;
 			
 			actions.invite.splice(index, 1);
+			
 			turn.phase.updateUI();
 		});
 		
@@ -546,10 +547,7 @@ function renderJoin() {
 	if (actions.join) {
 		const li = document.createElement('li');
 		li.className = 'list-item-justify';
-		
-		//if (actions.join.cooperativeId !== null)
-		//	li.dataset.cooperativeId = actions.join.cooperativeId;
-		
+
 		const span = document.createElement('span');
 		span.textContent = actions.join.cooperativeName ?? '(willekeurige coöperatie)';
 		span.classList.toggle('disabled', turn.phase.disabled);
@@ -563,7 +561,8 @@ function renderJoin() {
 			if (button.disabled)
 				return;
 			
-			actions.join = undefined;
+			actions.join = null;
+			
 			turn.phase.updateUI();
 		});
 		
@@ -599,8 +598,6 @@ function renderFound() {
 		const li = document.createElement('li');
 		li.className = 'list-item-justify';
 		
-		//li.dataset.cooperativeId = actions.found.cooperativeId;
-		
 		const access = actions.found.isOpen ? 'open' : 'privé';
 		const capacity = actions.found.capacity;
 		const small = document.createElement('small');
@@ -623,7 +620,8 @@ function renderFound() {
 			if (!result?.success)
 				return;
 			
-			actions.found = undefined;
+			actions.found = null;
+			
 			turn.phase.updateUI();
 		});
 		
@@ -650,7 +648,7 @@ function renderFound() {
 	
 	elements.foundSection.classList.toggle(
         'd-none',
-        isBirthTurn
+        constants.isBirthTurn
     );
 	
 	elements.access.value = '';
