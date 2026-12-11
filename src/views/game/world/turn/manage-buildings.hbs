@@ -133,51 +133,28 @@ turn.phase.reset = function() {
 turn.phase.load = function() {
 	actions = turn.storage.load('phaseActions.manageBuildingsActions');
 	
-	const buildingTypes = turn.storage.load('constants.buildingTypes');
+	const constructibleBuildingTypes = turn.storage.load('constants.constructibleBuildingTypes');
 	const tiles = turn.storage.load('character.tiles');
 	const buildings = turn.storage.load('character.buildings');
-	const constructionSites = turn.storage.load('character.constructionSites');
-	
-	const constructibleBuildingTypes = 
-		buildingTypes.filter((bt) => bt.isConstructible);
-	const buildingTypesById = Object.fromEntries(
-		buildingTypes.map((bt) => [bt.id, bt])
-	);
-	const constructionSitesById = Object.fromEntries(
-		constructionSites.map((cs) => [cs.id, cs])
-	);
-	const demolishedIds = new Set(
+
+	const demolishIds = new Set(
 		actions.demolish.map((d) => d.buildingId)
 	);
-	
-	const allBuildings = buildings
-		.map(building => {
-			const buildingType = buildingTypesById[building.buildingTypeId];
-			
-			const constructionSite = buildingType.slug === 'construction-site'
-				? constructionSitesById[building.id]
-				: null;
-			
-			const constructionSiteType = constructionSite
-				? buildingTypesById[constructionSite.targetBuildingTypeId]
-				: null;
-			
-			return {
-				buildingId: building.id,
-				buildingName: building.name,
-				buildingTypeId: constructionSiteType?.id ?? buildingType.id,
-				buildingTypeName: constructionSiteType?.name ?? buildingType.name,
-				bricksUsed: constructionSite?.bricksUsed ?? null,
-				bricksNeeded: constructionSite?.bricksNeeded ?? null
-			};
-		});
-	
+	const constructIds = new Set(
+		actions.construct.map((c) => c.buildingId)
+	);
+	const excludedIds = new Set([
+		...demolishIds,
+		...constructIds
+	]);
+
 	actions.demolish = 
-		allBuildings.filter(building => demolishedIds.has(building.buildingId));
-		
+		allBuildings.filter(building => demolishIds.has(building.buildingId));
+	actions.construct = 
+		allBuildings.filter(building => constructIds.has(building.buildingId));
 	const remainingBuildings = 
-		allBuildings.filter(building => !demolishedIds.has(building.buildingId));
-		
+		allBuildings.filter(building => !excludedIds.has(building.buildingId));
+
 	const freeTiles = 
 		tiles
 		- allBuildings.length

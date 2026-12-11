@@ -4,7 +4,7 @@ import knex from '#utils/db.js';
 // Game
 import { 
 	BIRTH_PHASES,
-	NORMAL_PHASES 
+	NORMAL_PHASES
 } from '#modules/game/rules.js';
 /*import { 
 	GAME_ERROR,
@@ -84,7 +84,7 @@ import {
 import {
 	listProductTypes,
 	listRecreationTypes,
-	listBuildingTypes,
+	listConstructibleBuildingTypes,
 	listJobTypes,
 	lockTurn,
 	findTurn,
@@ -93,9 +93,6 @@ import {
 	findCharacterState,
 	findProducts,
 	findBuildings,
-	findReservedBuildings,
-	findConstructionSites,
-	//insertBuilding,
 	deleteUnreferencedBuildings,
 	findEmployeeContracts,
 	findEmployerContracts,
@@ -104,9 +101,6 @@ import {
 	findLandlordAgreements,
 	findCooperative,
 	deleteUnreferencedCooperatives,
-	/*deleteUnusedBuilding,
-	deleteAllUnusedBuildings,
-	deleteUnusedCooperative,*/
 	startProcessActions,
 	finishProcessActions
 } from './repository.js';
@@ -145,15 +139,15 @@ async function loadConstants({ characterState,
 	
 	const [
 		productTypes,
-		buildingTypes
+		constructibleBuildingTypes
 	] = await Promise.all([
 		listProductTypes(trx),
-		listBuildingTypes(trx)
+		listConstructibleBuildingTypes(trx)
 	]);
 	
 	return {
 		productTypes,
-		buildingTypes
+		constructibleBuildingTypes
 	};
 }
 
@@ -183,8 +177,6 @@ async function loadCharacterData({ character,
 	const [
 		products,
 		buildings,
-		reservedBuildings,
-		constructionSites,
 		employeeContracts,
 		employerContracts,
 		selfEmploymentContracts,
@@ -194,8 +186,6 @@ async function loadCharacterData({ character,
 	] = await Promise.all([
 		findProducts({ characterId, trx }),
 		findBuildings({ characterId, trx }),
-		findReservedBuildings({ characterId, trx }),
-		findConstructionSites({ characterId, trx }),
 		findEmployeeContracts({ characterId, trx }),
 		findEmployerContracts({ characterId, trx }),
 		findSelfEmploymentContracts({ characterId, trx }),
@@ -211,8 +201,6 @@ async function loadCharacterData({ character,
 		tiles: characterState.tiles,
 		products,
 		buildings,
-		reservedBuildings,
-		constructionSites,
 		employeeContracts,
 		employerContracts,
 		selfEmploymentContracts,
