@@ -3,17 +3,15 @@ import bcrypt from 'bcrypt';
 
 // Utils
 import knex from '#utils/db.js';
+import { BusinessError } from '#utils/errors.js';
 
 // Account
-import { 
-	ACCOUNT_ERROR,
-	AccountError 
-} from './error.js';
+import { ACCOUNT_ERROR } from './error.js';
 
 import {
 	findUserById,
 	findUserByName,
-	lockInvitation,
+	findInvitationForUpdate,
 	insertUser,
 	deleteUser,
 	insertTurns,
@@ -30,12 +28,12 @@ export async function login({ username,
 	const user = await findUserByName({ username });
 	
 	if (!user)
-		throw new AccountError(ACCOUNT_ERROR.INVALID_CREDENTIALS);
+		throw new BusinessError(ACCOUNT_ERROR.INVALID_CREDENTIALS);
 
 	const passwordOK = await bcrypt.compare(password, user.hashedPassword);
 	
 	if (!passwordOK )
-		throw new AccountError(ACCOUNT_ERROR.INVALID_CREDENTIALS);
+		throw new BusinessError(ACCOUNT_ERROR.INVALID_CREDENTIALS);
 
 	return user;
 }
@@ -45,13 +43,13 @@ export function register({ username,
 						   password,
 						   invitationToken }) {
 	return knex.transaction(async (trx) => {
-		const invitation = await lockInvitation({ 
+		const invitation = await findInvitationForUpdate({ 
 			invitationToken,
 			trx
 		});
 		
 		if (!invitation || invitation.status !== 'unused')
-			throw new AccountError(ACCOUNT_ERROR.INVALID_INVITATION_TOKEN);	
+			throw new BusinessError(ACCOUNT_ERROR.INVALID_INVITATION_TOKEN);	
 		
 		const hashedPassword = await bcrypt.hash(password, 8);
 		
@@ -65,7 +63,7 @@ export function register({ username,
 			});
 		} catch (err) {
 			if (err.code === 'ER_DUP_ENTRY')
-				throw new AccountError(ACCOUNT_ERROR.USERNAME_TAKEN);	
+				throw new BusinessError(ACCOUNT_ERROR.USERNAME_TAKEN);	
 			
 			throw err;
 		}
@@ -122,7 +120,7 @@ export async function changeUsername({ userId,
 	const passwordOK = await bcrypt.compare(password, user.hashedPassword);
 	
 	if (!passwordOK)
-		throw new AccountError(ACCOUNT_ERROR.PASSWORD_WRONG);
+		throw new BusinessError(ACCOUNT_ERROR.PASSWORD_WRONG);
 
 	try {
 		await updateUsername({ 
@@ -131,7 +129,7 @@ export async function changeUsername({ userId,
 		});
 	} catch (err) {
 		if (err.code === 'ER_DUP_ENTRY')
-			throw new AccountError(ACCOUNT_ERROR.USERNAME_TAKEN);
+			throw new BusinessError(ACCOUNT_ERROR.USERNAME_TAKEN);
 		
 		throw err;
 	}
@@ -146,7 +144,7 @@ export async function changePassword({ userId,
 	const passwordOK = await bcrypt.compare(password, user.hashedPassword);
 	
 	if (!passwordOK)
-		throw new AccountError(ACCOUNT_ERROR.PASSWORD_WRONG);
+		throw new BusinessError(ACCOUNT_ERROR.PASSWORD_WRONG);
 	
 	const hashedNewPassword = await bcrypt.hash(newPassword, 8);
 	await updatePassword({ 

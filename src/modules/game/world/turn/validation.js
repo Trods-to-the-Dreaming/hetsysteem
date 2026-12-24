@@ -54,8 +54,3 @@ export function validatePhaseActions({ turnSchema,
 export const saveTurnSchema = z.strictObject({
 	phaseActions: z.record(z.string(), z.unknown())
 });
-
-// Cancel turn
-export const cancelTurnSchema = z.strictObject({
-	fromPhaseIndex: z.number().int().nonnegative().optional()
-});

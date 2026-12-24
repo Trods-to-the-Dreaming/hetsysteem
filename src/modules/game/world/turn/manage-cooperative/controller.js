@@ -1,8 +1,9 @@
-// Game
-import { GameError } from '#modules/game/error.js';
+// Utils
+import { BusinessError } from '#utils/errors.js';
 
 // Manage cooperative
 import { 
+	suspendReservations,
 	reserveCooperativeName,
 	cancelCooperativeReservation,
 	getCooperative,
@@ -11,9 +12,21 @@ import {
 
 //===============================================================================================//
 
-// Manage cooperative
-export function showManageCooperative(req, res) {
+// Show
+export function show(req, res) {
 	return res.render('game/world/turn/manage-cooperative');
+}
+
+// Suspend reservations
+export async function handleSuspendReservations(req, res) {
+	const { user, world } = req.session;
+	
+	await suspendReservations({ 
+		userId: user.id, 
+		worldId: world.id
+	});
+	
+	return res.sendStatus(204);
 }
 
 // Reserve cooperative name
@@ -30,7 +43,7 @@ export async function handleReserveCooperativeName(req, res) {
 		
 		return res.json({ cooperative });
 	} catch (err) {
-		if (err instanceof GameError) {
+		if (err instanceof BusinessError) {
 			return res.status(err.status).json({
 				error: err.message
 			});
@@ -51,7 +64,7 @@ export async function handleCancelCooperativeReservation(req, res) {
 		cooperativeId
 	});
 	
-	return res.json({ success: true });
+	return res.sendStatus(204);
 }
 
 // Get cooperative
@@ -67,7 +80,7 @@ export async function handleGetCooperative(req, res) {
 		
 		return res.json({ cooperative });
 	} catch (err) {
-		if (err instanceof GameError) {
+		if (err instanceof BusinessError) {
 			return res.status(err.status).json({
 				error: err.message
 			});
@@ -91,7 +104,7 @@ export async function handleGetCharacter(req, res) {
 		
 		return res.json({ character });
 	} catch (err) {
-		if (err instanceof GameError) {
+		if (err instanceof BusinessError) {
 			return res.status(err.status).json({
 				error: err.message
 			});

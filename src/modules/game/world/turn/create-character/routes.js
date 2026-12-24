@@ -15,7 +15,7 @@ import {
 // Create character
 import { reserveCharacterNameSchema } from './validation.js';
 import {
-	showCreateCharacter,
+	show,
 	handleReserveCharacterName
 } from './controller.js';
 
@@ -23,12 +23,12 @@ import {
 
 const router = express.Router();
 
-// Create character
+// Show
 router.get('/',
 	requireLogin,
 	requireWorldEntered,
 	requireCanPlayTurn,
-	showCreateCharacter
+	show
 );
 
 // Reserve character name

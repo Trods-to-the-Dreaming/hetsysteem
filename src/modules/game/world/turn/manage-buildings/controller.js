@@ -1,8 +1,5 @@
-// Game
-import { 
-	GAME_ERROR,
-	GameError 
-} from '#modules/game/error.js';
+// Utils
+import { BusinessError } from '#utils/errors.js';
 
 // Manage buildings
 import { 
@@ -31,7 +28,7 @@ export async function handleReserveBuildingName(req, res) {
 		
 		return res.json({ building });
 	} catch (err) {
-		if (err instanceof GameError) {
+		if (err instanceof BusinessError) {
 			return res.status(err.status).json({
 				error: err.message
 			});
@@ -52,5 +49,5 @@ export async function handleCancelBuildingReservation(req, res) {
 		buildingId
 	});
 	
-	return res.json({ success: true });
+	return res.sendStatus(204);
 }

@@ -137,7 +137,7 @@ DROP TABLE recreation_types;
 DROP TABLE product_types;
 DROP TABLE turns;
 DROP TABLE worlds;
-
+DROP TABLE cron_runs;
 
 
 
@@ -277,6 +277,7 @@ CREATE TABLE buildings (
 	owner_id INT UNSIGNED NOT NULL,
 	world_id TINYINT UNSIGNED NOT NULL,
 	name VARCHAR(32) NOT NULL,
+	is_reclaimable BOOLEAN NOT NULL DEFAULT FALSE,
 	FOREIGN KEY (owner_id) REFERENCES character_states(character_id) ON DELETE CASCADE,
 	FOREIGN KEY (world_id) REFERENCES worlds(id)
 );
@@ -341,6 +342,7 @@ CREATE TABLE cooperatives (
 	founder_id INT UNSIGNED,
 	world_id TINYINT UNSIGNED NOT NULL,
 	name VARCHAR(32) NOT NULL,
+	is_reclaimable BOOLEAN NOT NULL DEFAULT FALSE,
 	FOREIGN KEY (founder_id) REFERENCES character_states(character_id) ON DELETE SET NULL,
 	FOREIGN KEY (world_id) REFERENCES worlds(id)
 );
@@ -646,7 +648,7 @@ CREATE TABLE action_construct (
 
 
 
-CREATE TABLE cron_process_actions (
+CREATE TABLE cron_runs (
 	id INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
 	started_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	finished_at DATETIME,

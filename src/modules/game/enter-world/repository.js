@@ -4,7 +4,7 @@ import knex from '#utils/db.js';
 //===============================================================================================//
 
 // Worlds
-export function listWorlds(trx = knex) {
+export function listAllWorlds(trx = knex) {
 	return trx('worlds')
 		.select({
 			id: 'id',

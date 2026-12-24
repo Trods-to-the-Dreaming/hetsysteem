@@ -4,8 +4,8 @@ import knex from '#utils/db.js';
 //===============================================================================================//
 
 // Worlds
-export function lockWorld({ worldId,
-							trx = knex }) {
+export function findWorldForUpdate({ worldId,
+									 trx = knex }) {
 	return trx('worlds')
 		.select({ maxCharacters: 'max_characters' })
 		.where({ id: worldId })
@@ -39,7 +39,8 @@ export function insertCharacter({ userId,
 								  firstName,
 								  lastName,
 								  trx = knex }) {
-	return trx('characters').insert({
+	return trx('characters')
+		.insert({
 			user_id: userId,
 			world_id: worldId,
 			first_name: firstName,
@@ -88,8 +89,8 @@ export function listAllCreateCharacterActions(trx = knex) {
 		});
 }
 
-export function deleteAllCreateCharacterActions(trx = knex) {
-	return trx('create_character_actions').del();
+export function truncateCreateCharacterActions(trx = knex) {
+	return trx('create_character_actions').truncate();
 }
 
 export function findCreateCharacterAction({ characterId,

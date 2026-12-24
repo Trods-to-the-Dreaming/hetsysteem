@@ -4,10 +4,9 @@ import {
 	saveSession,
 	destroySession
 } from '#utils/session.js';
+import { BusinessError } from '#utils/errors.js';
 
 // Account
-import { AccountError } from './error.js';
-
 import { 
 	login,
 	register,
@@ -53,7 +52,7 @@ export async function handleLogin(req, res) {
 		
 		return res.redirect('/game/enter-world');
 	} catch (err) {
-		if (err instanceof AccountError) {
+		if (err instanceof BusinessError) {
 			return res.status(err.status).render('account/login', {
 				username,
 				loginError: err.message
@@ -103,7 +102,7 @@ export async function handleRegister(req, res) {
 		
 		return res.redirect('/game/enter-world');
 	} catch (err) {
-		if (err instanceof AccountError) {
+		if (err instanceof BusinessError) {
 			return res.status(err.status).render('account/register', {
 				username,
 				registerError: err.message
@@ -165,7 +164,7 @@ export async function handleChangeUsername(req, res) {
 		
 		return res.redirect('/account');
 	} catch (err) {
-		if (err instanceof AccountError) {
+		if (err instanceof BusinessError) {
 			return res.status(err.status).render('account/change-username', {
 				username: user.name,
 				newUsername,
@@ -199,7 +198,7 @@ export async function handleChangePassword(req, res) {
 		
 		return res.redirect('/account');
 	} catch (err) {
-		if (err instanceof AccountError) {
+		if (err instanceof BusinessError) {
 			return res.status(err.status).render('account/change-password', {
 				changePasswordError: err.message
 			});

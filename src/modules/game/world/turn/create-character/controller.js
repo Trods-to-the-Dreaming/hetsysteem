@@ -1,16 +1,13 @@
-// Game
-import { 
-	GAME_ERROR,
-	GameError 
-} from '#modules/game/error.js';
+// Utils
+import { BusinessError } from '#utils/errors.js';
 
 // Create character
 import { reserveCharacterName } from './service.js';
 
 //===============================================================================================//
 
-// Create character
-export async function showCreateCharacter(req, res) {
+// Show
+export async function show(req, res) {
 	return res.render('game/world/turn/create-character');
 }
 
@@ -29,7 +26,7 @@ export async function handleReserveCharacterName(req, res) {
 		
 		return res.json({ character });
 	} catch (err) {
-		if (err instanceof GameError) {
+		if (err instanceof BusinessError) {
 			return res.status(err.status).json({
 				error: err.message
 			});

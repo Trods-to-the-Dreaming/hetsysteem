@@ -9,15 +9,12 @@ turn.phase = {
 
 	disabled: true,
 	
-	initialize() {
-		this.addElements();
-		
-		turn.resetFromPhaseIndex = turn.storage.load('resetFromPhaseIndex');
-		if (turn.resetFromPhaseIndex === this.index) {
-			this.reset();
-			turn.storage.save({ key: 'resetFromPhaseIndex', value: this.index + 1 });
+	async initialize() {
+		if (turn.currentPhaseIndex === this.index) {
+			await this.reset();
 		}
 		
+		this.addElements();
 		this.load();
 		this.show();
 	},
@@ -32,7 +29,7 @@ turn.phase = {
 		
 		const saveButton = createButton({ 
 			btnClass: 'btn--primary', 
-			btnText: 'Opslaan', 
+			btnText: 'Verzenden', 
 			type: 'submit'
 		});
 		
@@ -77,7 +74,7 @@ turn.phase = {
 		const editWarningDiv = createModalDiv({ 
 			titleText: 'Waarschuwing',
 			icon: '⚠️',
-			messageText: 'Alle volgende acties worden gewist, als u deze actie bewerkt.',
+			messageText: 'Alle volgende fasen worden gewist, als u deze fase bewerkt.',
 			footerButtons: [ cancelEditButton, proceedEditButton ]
 		});
 		
@@ -85,10 +82,10 @@ turn.phase = {
 		const closeNetworkErrorButton = createButton({
 			btnClass: 'btn--modal-ok',
 			btnText: 'OK',
-			onClick: () => turn.handleCloseNetworkError()
+			onClick: () => turn.handleUnexpectedNetworkError()
 		});
 		
-		const networkErrorDiv = createModalDiv({ 
+		const unexpectedErrorDiv = createModalDiv({ 
 			titleText: 'Foutmelding',
 			icon: '❌',
 			messageText: 'De aanvraag kon niet worden verwerkt.',
@@ -120,7 +117,7 @@ turn.phase = {
 		);
 		phaseForm.after(
 			editWarningDiv,
-			networkErrorDiv
+			unexpectedErrorDiv
 		);
 		phaseForm.addEventListener('submit', (event) => {
 			event.preventDefault();
@@ -141,7 +138,7 @@ turn.phase = {
 			cancelButton,
 			phaseForm,
 			editWarningDiv,
-			networkErrorDiv
+			unexpectedErrorDiv
 		};
 	},
 
@@ -187,7 +184,7 @@ turn.phase = {
 		const isLastPhase = (this.index === turn.phaseURLs.length - 1);
 		
 		if (isLastPhase) {
-			await proceedEdit();
+			proceedEdit();
 			return;
 		}
 		
@@ -199,7 +196,7 @@ turn.phase = {
 		const modal = bootstrap.Modal.getOrCreateInstance(this.elements.editWarningDiv);
 		modal.hide();
 		
-		await proceedEdit();
+		proceedEdit();
 	},
 
 	async handleConfirm() {
@@ -210,7 +207,6 @@ turn.phase = {
 		
 		this.save();
 		turn.storage.save({ key: 'currentPhaseIndex', value: this.index + 1 });
-		turn.storage.save({ key: 'resetFromPhaseIndex', value: this.index + 1 });
 
 		turn.handleNext();
 	}
@@ -236,22 +232,14 @@ turn.handleLoad = async function() {
 			return;
 		}
 	}
+
+	const json = await this.fetchJson({ url: '/game/world/turn/load' });
 	
-	let json;
-	
-	try {
-		const res = await fetch('/game/world/turn/load', {
-			method: 'POST'
-		});
-		
-		if (!res.ok)
-			throw new Error(`HTTP ${res.status}`);
-		
-		json = await res.json();
-	} catch (err) {
-		this.showNetworkError();
+	if (json === null)
 		return;
-	}
+	
+	if (json.error)
+		return; // this should never happen
 	
 	const type = json.turn.type;
 	const constants = json.turn.constants;
@@ -262,7 +250,6 @@ turn.handleLoad = async function() {
 	const expiresAt = json.turn.expiresAt;
 	
 	const currentPhaseIndex = isSaved ? phaseURLs.length : 0;
-	const resetFromPhaseIndex = currentPhaseIndex;
 	
 	this.storage.save({ key: 'type', value: type });
 	this.storage.saveNamespace({ namespace: 'constants', object: constants });
@@ -270,7 +257,6 @@ turn.handleLoad = async function() {
 	this.storage.saveNamespace({ namespace: 'phaseActions', object: phaseActions });
 	this.storage.save({ key: 'phaseURLs', value: phaseURLs });
 	this.storage.save({ key: 'currentPhaseIndex', value: currentPhaseIndex });
-	this.storage.save({ key: 'resetFromPhaseIndex', value: resetFromPhaseIndex });
 	this.storage.save({ key: 'isActive', value: true });
 	this.storage.save({ key: 'expiresAt', value: expiresAt });
 
@@ -285,37 +271,19 @@ turn.handleSave = async function() {
 	
 	this.phase.save();
 	this.storage.save({ key: 'currentPhaseIndex', value: this.phase.index + 1 });
-	this.storage.save({ key: 'resetFromPhaseIndex', value: this.phase.index + 1 });
 	
 	const phaseActions = this.storage.loadNamespace('phaseActions');
 	
-	const payload = {
-		...phaseActions,
-		manageCooperativeActions: {
-			...phaseActions.manageCooperativeActions,
-			joinAction: stripProperty(
-				phaseActions.manageCooperativeActions.joinAction,
-				'cooperativeName'
-			),
-			foundAction: stripProperty(
-				phaseActions.manageCooperativeActions.foundAction,
-				'cooperativeName'
-			)
-		}
-	};
+	const json = await turn.fetchJson({
+		url: '/game/world/turn/save', 
+		body: { phaseActions }
+	});
 	
-	try {
-		const json = await turn.fetchJson({
-			url: '/game/world/turn/save', 
-			body: { phaseActions: payload }
-		});
-		
-		if (json === null)
-			return;
-	} catch (err) {
-		turn.showNetworkError();
+	if (json === null)
 		return;
-	}
+	
+	if (json.error)
+		return; // this should never happen
 	
 	this.storage.removeAll();
 	
@@ -323,18 +291,16 @@ turn.handleSave = async function() {
 }
 
 turn.handleCancel = async function() {	
-	try {
-		const json = await turn.fetchJson({ 
-			url: '/game/world/turn/cancel',
-			body: {}			
-		});
-		
-		if (json === null)
-			return;
-	} catch (err) {
-		turn.showNetworkError();
+	const json = await turn.fetchJson({ 
+		url: '/game/world/turn/cancel',
+		body: {}			
+	});
+	
+	if (json === null)
 		return;
-	}
+	
+	if (json.error)
+		return; // this should never happen
 	
 	this.storage.removeAll();
 	
@@ -351,56 +317,55 @@ turn.handlePrevious = function() {
 
 turn.fetchJson = async function({ url, 
 								  body = null }) {
-    const res = await fetch(url, {
-		method: 'POST',
-		headers: {
-			Accept: 'application/json',
+    let res;
+	let json;
+	
+	try {
+		res = await fetch(url, {
+			method: 'POST',
+			headers: {
+				Accept: 'application/json',
+				...(body !== null && {
+					'Content-Type': 'application/json'
+				})
+			},
 			...(body !== null && {
-				'Content-Type': 'application/json'
+				body: JSON.stringify(body)
 			})
-		},
-		...(body !== null && {
-			body: JSON.stringify(body)
-		})
-    });
-
-    const text = await res.text();
-    const json = text ? JSON.parse(text) : undefined;
-
-    if (json?.redirect) {
-        location.assign(json.redirect);
-        return null;
-    }
+		});
+		
+		const text = await res.text();
+		json = text ? JSON.parse(text) : {};
+	} catch (err) {
+		this.showUnexpectedError();
+		return null;
+	}
+	
+	if (json.redirect) {
+		location.assign(json.redirect);
+		return null;
+	}
+	
+	if (!res.ok && !json.error) {
+		this.showUnexpectedError(); // this should never happen
+		return null;
+	}
 	
     return json;
 }
 
-turn.showNetworkError = function() {	
-	const modal = bootstrap.Modal.getOrCreateInstance(this.phase.elements.networkErrorDiv);
+turn.showUnexpectedError = function() {	
+	const modal = bootstrap.Modal.getOrCreateInstance(this.phase.elements.unexpectedErrorDiv);
 	modal.show();
 }
 
-turn.handleCloseNetworkError = function() {
-	const modal = bootstrap.Modal.getOrCreateInstance(this.phase.elements.networkErrorDiv);
+turn.handleUnexpectedNetworkError = function() {
+	const modal = bootstrap.Modal.getOrCreateInstance(this.phase.elements.unexpectedErrorDiv);
 	modal.hide();
 }
 
 // Helper functions
-async function proceedEdit() {
-	try {
-		const json = await turn.fetchJson({
-			url: '/game/world/turn/cancel', 
-			body: { fromPhaseIndex: turn.phase.index + 1 }
-		});
-		
-		if (json === null)
-			return;
-	} catch (err) {
-		turn.showNetworkError();
-		return;
-	}
-	
-	turn.storage.save('resetFromPhaseIndex', turn.phase.index + 1);
+function proceedEdit() {
 	turn.storage.save('currentPhaseIndex', turn.phase.index);
 	turn.currentPhaseIndex = turn.phase.index;
 	
@@ -480,13 +445,6 @@ function createModalDiv({ titleText,
 	modalDiv.appendChild(dialogDiv);
 
 	return modalDiv;
-}
-
-function stripProperty(action, property) {
-    if (action === null) return null;
-
-    const { [property]: _, ...rest } = action;
-    return rest;
 }
 
 //===============================================================================================//

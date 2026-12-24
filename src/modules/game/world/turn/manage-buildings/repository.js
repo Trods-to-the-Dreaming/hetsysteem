@@ -39,7 +39,7 @@ export function findCharacterState({ characterId,
 }
 
 // Buildings
-export function findBuildingsWithState({ ownerId,
+export function listBuildingsWithState({ ownerId,
 										 buildingIds,
 										 trx = knex }) {
 	return trx('buildings as b')
@@ -49,7 +49,7 @@ export function findBuildingsWithState({ ownerId,
 		.whereIn('b.id', buildingIds);
 }
 
-export function findBuildingsWithoutState({ ownerId,
+export function listBuildingsWithoutState({ ownerId,
 											buildingIds,
 											trx = knex }) {
 	return trx('buildings as b')
@@ -58,6 +58,19 @@ export function findBuildingsWithoutState({ ownerId,
 		.where({ 'b.owner_id': ownerId })
 		.whereIn('b.id', buildingIds)
 		.whereNull('bs.building_id');
+}
+
+export function findBuildingByName({ worldId,
+									 buildingName,
+									 trx = knex }) {
+	return trx('buildings')
+		.select({ 
+			id: 'id',
+			name: 'name'
+		})
+		.where({ world_id: worldId })
+		.whereRaw('LOWER(name) = LOWER(?)', [buildingName])
+		.first();
 }
 
 export function insertBuilding({ ownerId,
@@ -70,6 +83,26 @@ export function insertBuilding({ ownerId,
 			world_id: worldId,
 			name: buildingName
 		});
+}
+
+export function updateBuilding({ buildingId, 
+								 isReclaimable,
+								 trx = knex }) {
+	return trx('buildings')
+		.where({ building_id: buildingId })
+		.update({ is_reclaimable: isReclaimable });
+}
+
+export function updateBuildings({ ownerId, 
+								  isReclaimable,
+								  trx = knex }) {
+	return trx('buildings')
+		.whereIn('id', 
+			trx('construct_actions')
+				.select('building_id')
+				.where({ owner_id: ownerId })
+		)
+		.update({ is_reclaimable: isReclaimable });
 }
 
 export function deleteBuilding({ buildingId, 
@@ -87,14 +120,14 @@ export function deleteUnreferencedBuilding({ buildingId,
 			id: buildingId,
 			owner_id: ownerId
 		})
-		.whereNotIn('id', function () {
-			this.select('building_id')
-				.from('building_states');
-		})
-		.whereNotIn('id', function () {
-			this.select('building_id')
-				.from('construct_actions');
-		})
+		.whereNotIn('id', 
+			trx('building_states')
+				.select('building_id')
+		)
+		.whereNotIn('id', 
+			trx('construct_actions')
+				.select('building_id')
+		)
 		.del();
 }
 
@@ -123,28 +156,21 @@ export function insertConstructionSite({ buildingId,
 }
 
 // Demolish actions
-export function listDemolishActions(trx = knex) {
+export function listAllDemolishActions(trx = knex) {
 	return trx('demolish_actions')
 		.select({ buildingId: 'building_id' });
 }
 
-export function findDemolishActions({ ownerId, 
+export function truncateDemolishActions(trx = knex) {
+	return trx('demolish_actions').truncate();
+}
+
+export function listDemolishActions({ ownerId, 
 									  trx = knex }) {
 	return trx('demolish_actions as da')
 		.select({ buildingId: 'da.building_id' })
 		.innerJoin('buildings as b', 'da.building_id', 'b.id')
 		.where({ 'b.owner_id': ownerId });
-}
-
-export function deleteDemolishActions({ ownerId,
-									    trx = knex }) {
-	return trx('demolish_actions')
-		.whereIn('building_id', function () {
-            this.select('id')
-                .from('buildings')
-                .where('owner_id', ownerId);
-        })
-		.del();
 }
 
 export function insertDemolishActions({ demolishActions, 
@@ -157,8 +183,19 @@ export function insertDemolishActions({ demolishActions,
 		);
 }
 
+export function deleteDemolishActions({ ownerId,
+									    trx = knex }) {
+	return trx('demolish_actions')
+		.whereIn('building_id',
+            trx('buildings')
+				.select('id')
+                .where('owner_id', ownerId)
+		)
+		.del();
+}
+
 // Construct actions
-export function listConstructActions(trx = knex) {
+export function listAllConstructActions(trx = knex) {
 	return trx('construct_actions')
 		.select({
 			buildingId: 'building_id',
@@ -166,7 +203,11 @@ export function listConstructActions(trx = knex) {
 		});
 }
 
-export function findConstructActions({ ownerId, 
+export function truncateConstructActions(trx = knex) {
+	return trx('construct_actions').truncate();
+}
+
+export function listConstructActions({ ownerId, 
 									   trx = knex }) {
 	return trx('construct_actions as ca')
 		.select({ 
@@ -175,6 +216,16 @@ export function findConstructActions({ ownerId,
 		})
 		.innerJoin('buildings as b', 'ca.building_id', 'b.id')
 		.where({ 'b.owner_id': ownerId });
+}
+
+export function insertConstructActions({ constructActions, 
+										 trx = knex }) {
+    return trx('construct_actions').insert(
+        constructActions.map((a) => ({
+            building_id: a.buildingId,
+            building_type_id: a.buildingTypeId
+        }))
+    );
 }
 
 export function deleteConstructAction({ buildingId,
@@ -187,20 +238,10 @@ export function deleteConstructAction({ buildingId,
 export function deleteConstructActions({ ownerId,
 									     trx = knex }) {
 	return trx('construct_actions')
-		.whereIn('building_id', function () {
-            this.select('id')
-                .from('buildings')
-                .where('owner_id', ownerId);
-        })
+		.whereIn('building_id', 
+            trx('buildings')
+				.select('id')
+                .where('owner_id', ownerId)
+        )
 		.del();
-}
-
-export function insertConstructActions({ constructActions, 
-										 trx = knex }) {
-    return trx('construct_actions').insert(
-        constructActions.map((a) => ({
-            building_id: a.buildingId,
-            building_type_id: a.buildingTypeId
-        }))
-    );
 }

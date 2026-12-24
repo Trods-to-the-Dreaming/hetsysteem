@@ -20,13 +20,3 @@ export const ACCOUNT_ERROR = Object.freeze({
 		message: 'Het wachtwoord is onjuist.'
 	}
 });
-
-export class AccountError extends Error {
-	constructor({ status, code, message }) {
-		super(message);
-		
-		this.name = 'AccountError';
-		this.code = code;
-		this.status = status;
-	}
-}

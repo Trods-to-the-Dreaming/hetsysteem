@@ -1,14 +1,14 @@
 // Utils
 import knex from '#utils/db.js';
-import { BadRequestError } from '#utils/errors.js';
+import { 
+	BadRequestError,
+	BusinessError
+} from '#utils/errors.js';
 
 // Game
-import { 
-	GAME_ERROR,
-	GameError 
-} from '#modules/game/error.js';
+import { GAME_ERROR } from '#modules/game/error.js';
 import { COOPERATIVE } from '#modules/game/rules.js';
-import { lockTurn } from '#modules/game/world/turn/repository.js';
+import { findTurnForUpdate } from '#modules/game/world/turn/repository.js';
 
 // Manage cooperative
 import {
@@ -18,34 +18,41 @@ import {
 	findCooperativeByName,
 	findCooperativeByMember,
 	insertCooperative,
+	updateCooperative,
+	updateCooperatives,
 	deleteUnreferencedCooperative,
-	listCooperativeStates,
-	lockCooperativeState,
+	listAllCooperativeStates,
+	findCooperativeStateForUpdate,
 	hasCooperativeState,
+	
 	listAllLeaveActions,
-	deleteAllLeaveActions,
+	truncateLeaveActions,
 	hasLeaveAction,
-	deleteLeaveAction,
 	insertLeaveAction,
+	deleteLeaveAction,
+	
 	listAllInviteActions,
-	deleteAllInviteActions,
+	truncateInviteActions,
 	findInviteActions,
-	deleteInviteActions,
 	insertInviteActions,
+	deleteInviteActions,
+	
 	listAllChosenJoinActions,
 	listAllRandomJoinActions,
-	deleteAllJoinActions,
+	truncateJoinActions,
 	findJoinAction,
-	deleteJoinAction,
 	insertJoinAction,
+	deleteJoinAction,
+	
 	listAllFoundActions,
-	deleteAllFoundActions,
+	truncateFoundActions,
 	findFoundAction,
-	deleteFoundAction,
 	insertFoundAction,
-	deleteMembership,
-	countMemberships, 
-	insertMembership
+	deleteFoundAction,
+	
+	countMemberships,
+	insertMembership,
+	deleteMembership
 } from './repository.js';
 
 //===============================================================================================//
@@ -56,6 +63,31 @@ const MSG_INVALID_INVITE   			 = 'Ongeldige invite';
 const MSG_INVALID_JOIN	   			 = 'Ongeldige join';
 const MSG_INVALID_FOUND	   			 = 'Ongeldige found';
 const MSG_INVALID_MANAGE_COOPERATIVE = 'Ongeldige manage cooperative';
+
+// Reserve cooperative name
+async function reclaimCooperative({ worldId,
+									cooperativeName,
+									trx }) {
+	const cooperative = await findCooperativeByName({
+		worldId,
+		cooperativeName,
+		trx
+	});
+
+	if (!cooperative?.is_reclaimable)
+		return null;
+
+	await updateCooperative({
+		cooperativeId: cooperative.id,
+		isReclaimable: false,
+		trx
+	});
+
+	return {
+		id: cooperative.id,
+		name: cooperative.name
+	};
+}
 
 // Process
 async function processLeaveActions(trx) {
@@ -68,14 +100,14 @@ async function processLeaveActions(trx) {
 		});
 	}
 	
-	await deleteAllLeaveActions(trx);
+	await truncateLeaveActions(trx);
 }
 
 async function processJoinAndInviteActions(trx) {
 	const chosenJoinActions = await listAllChosenJoinActions(trx);
 	const randomJoinActions = await listAllRandomJoinActions(trx);
 	const inviteActions = await listAllInviteActions(trx);
-	const cooperativeStates = await listCooperativeStates(trx);
+	const cooperativeStates = await listAllCooperativeStates(trx);
 	
 	const invitations = new Set(
 		inviteActions.map(
@@ -93,7 +125,10 @@ async function processJoinAndInviteActions(trx) {
 		])
 	);
 	
-	for (const { applicantId, cooperativeId } of chosenJoinActions) {		
+	for (const { 
+			applicantId, 
+			cooperativeId 
+		} of chosenJoinActions) {
 		const cooperative = cooperatives.get(cooperativeId);
 		
 		if (cooperative.availablePlaces <= 0) continue;
@@ -138,17 +173,19 @@ async function processJoinAndInviteActions(trx) {
 		}
 	}
 	
-	await deleteAllJoinActions(trx);
-	await deleteAllInviteActions(trx);
+	await truncateJoinActions(trx);
+	await truncateInviteActions(trx);
 }
 
 async function processFoundActions(trx) {
 	const actions = await listAllFoundActions(trx);
 
-	for (const { founderId, 
-				 cooperativeId, 
-				 isOpen, 
-				 capacity } of actions) {
+	for (const { 
+			founderId, 
+			cooperativeId, 
+			isOpen, 
+			capacity 
+		} of actions) {
 		await insertCooperativeState({
 			cooperativeId,
 			isOpen,
@@ -163,7 +200,7 @@ async function processFoundActions(trx) {
 		});
 	}
 	
-	await deleteAllFoundActions(trx);
+	await truncateFoundActions(trx);
 }
 
 //===============================================================================================//
@@ -345,11 +382,25 @@ export async function saveActions({ characterId,
 
 // Process
 export async function processActions(trx) {
-	//await lockCooperativeStates(trx); ?
+	//await findCooperativeStateForUpdates(trx); ?
 	
 	await processLeaveActions(trx);
 	await processJoinAndInviteActions(trx);
 	await processFoundActions(trx);
+}
+
+// Suspend reservations
+export async function suspendReservations({ userId,
+											worldId }) {
+	const character = await findCharacter({
+		userId,
+		worldId
+	});
+	
+	await updateCooperatives({ 
+		founderId: character.id,
+		isReclaimable: true
+	});
 }
 
 // Reserve cooperative name
@@ -357,32 +408,43 @@ export async function reserveCooperativeName({ userId,
 											   worldId,
 											   cooperativeName }) {
 	return knex.transaction(async (trx) => {
-		await lockTurn({
-            userId,
-            worldId,
-            trx
-        });
-		
+		await findTurnForUpdate({
+			userId,
+			worldId,
+			trx
+		});
+
 		const character = await findCharacter({
 			userId,
-			worldId
+			worldId,
+			trx
 		});
-		
+
+		const reclaimedCooperative = await reclaimCooperative({
+			worldId,
+			cooperativeName,
+			trx
+		});
+
+		if (reclaimedCooperative)
+			return reclaimedCooperative;
+
 		let cooperativeId;
 		try {
 			[cooperativeId] = await insertCooperative({
 				founderId: character.id,
 				worldId,
-				cooperativeName
+				cooperativeName,
+				trx
 			});
 		} catch (err) {
 			if (err.code === 'ER_DUP_ENTRY')
-				throw new GameError(GAME_ERROR.COOPERATIVE_NAME_TAKEN);
-			
+				throw new BusinessError(GAME_ERROR.COOPERATIVE_NAME_TAKEN);
+
 			throw err;
 		}
-		
-		return { 
+
+		return {
 			id: cooperativeId,
 			name: cooperativeName
 		};
@@ -394,7 +456,7 @@ export async function cancelCooperativeReservation({ userId,
 													 worldId,
 													 cooperativeId }) {
 	return knex.transaction(async (trx) => {
-		await lockTurn({
+		await findTurnForUpdate({
             userId,
             worldId,
             trx
@@ -402,12 +464,20 @@ export async function cancelCooperativeReservation({ userId,
 		
 		const character = await findCharacter({
 			userId,
-			worldId
+			worldId,
+			trx
 		});
 		
 		await deleteUnreferencedCooperative({
 			founderId: character.id,
-			cooperativeId
+			cooperativeId,
+			trx
+		});
+		
+		await updateCooperative({
+			cooperativeId,
+			isReclaimable: true,
+			trx
 		});
 	});
 }
@@ -421,7 +491,7 @@ export async function getCooperative({ worldId,
 	});
 	
 	if (!cooperative)
-		throw new GameError(GAME_ERROR.COOPERATIVE_NOT_FOUND);
+		throw new BusinessError(GAME_ERROR.COOPERATIVE_NOT_FOUND);
 	
 	return cooperative;
 }
@@ -437,7 +507,7 @@ export async function getCharacter({ worldId,
 	});
 	
 	if (!character)
-		throw new GameError(GAME_ERROR.CHARACTER_NOT_FOUND);
+		throw new BusinessError(GAME_ERROR.CHARACTER_NOT_FOUND);
 	
 	return character;
 }

@@ -74,17 +74,15 @@ import { turn } from '/js/turn-flow.js';
 import { validateName } from '/js/name.validation.js';
 
 let elements;
-let constants;
-let character;
-let actions;
+let data;
 
-document.addEventListener('DOMContentLoaded', () => {
-	turn.phase.initialize();
+document.addEventListener('DOMContentLoaded', async () => {
+	await turn.phase.initialize();
 });
 
 // Turn phase
 turn.phase.reset = function() {
-	actions = {
+	const actions = {
 		jobPreferences: [
 			{ id: null },
 			{ id: null },
@@ -92,17 +90,18 @@ turn.phase.reset = function() {
 		],
 		recreationPreference: {	id: null }
 	}
-
-	turn.storage.save({ key: 'phaseActions.createCharacterActions', value: actions });
+	
+	turn.storage.save({ 
+		key: 'phaseActions.createCharacterActions', 
+		value: actions 
+	});
 }
 
 turn.phase.load = function() {
-	actions = turn.storage.load('phaseActions.createCharacterActions');
-	constants = {
+	data = {
+		...turn.storage.load('phaseActions.createCharacterActions'),
 		jobTypes: turn.storage.load('constants.jobTypes'),
-		recreationTypes: turn.storage.load('constants.recreationTypes')
-	};
-	character = {
+		recreationTypes: turn.storage.load('constants.recreationTypes'),
 		firstName: turn.storage.load('character.firstName'),
 		lastName: turn.storage.load('character.lastName')
 	};
@@ -113,14 +112,27 @@ turn.phase.load = function() {
 }
 
 turn.phase.save = function() {
-	actions = {
+	const actions = {
 		jobPreferences: elements.jobPreferences.map(
 			jobPreference => ({ id: jobPreference.value })
 		),
 		recreationPreference: { id: elements.recreationPreference.value }
 	};
+	
+	turn.storage.save({ 
+		key: 'character.firstName', 
+		value: data.firstName
+	});
+	
+	turn.storage.save({ 
+		key: 'character.lastName', 
+		value: data.lastName
+	});
 
-	turn.storage.save({ key: 'phaseActions.createCharacterActions', value: actions });
+	turn.storage.save({ 
+		key: 'phaseActions.createCharacterActions', 
+		value: actions 
+	});
 }
 
 turn.phase.updateUI = function() {
@@ -140,7 +152,7 @@ turn.phase.confirm = async function () {
 		lastName: elements.lastName.value
 	});
 	
-	if (!result)
+	if (result === null)
 		return false;
 	
 	if (result.error) {
@@ -182,22 +194,22 @@ function initializeControls() {
 		turn.phase.populateSelect({
 			select: jobPreference,
 			itemType: 'job',
-			items: constants.jobTypes
+			items: data.jobTypes
 		});
 	});
 	
 	turn.phase.populateSelect({
 		select: elements.recreationPreference,
 		itemType: 'ontspanning',
-		items: constants.recreationTypes
+		items: data.recreationTypes
 	});
 	
-	elements.firstName.value = character.firstName ?? '';
-	elements.lastName.value = character.lastName ?? '';	
+	elements.firstName.value = data.firstName ?? '';
+	elements.lastName.value = data.lastName ?? '';	
 	elements.jobPreferences.forEach((jobPreference, index) => {
-		jobPreference.value = actions.jobPreferences[index].id ?? '';
+		jobPreference.value = data.jobPreferences[index].id ?? '';
 	});
-	elements.recreationPreference.value = actions.recreationPreference.id ?? '';
+	elements.recreationPreference.value = data.recreationPreference.id ?? '';
 }
 
 // Event handlers
@@ -236,17 +248,10 @@ function handleJobPreferenceChange() {
 }
 
 // Fetch
-async function reserveCharacterName({ firstName, lastName }) {
-	try {
-		const json = await turn.fetchJson({
-			url: '/game/world/turn/create-character/reserve-character-name', 
-			body: { firstName, lastName }
-		});
-		
-		return json;
-	} catch (err) {
-		turn.showNetworkError();
-		return null;
-	}
+function reserveCharacterName({ firstName, lastName }) {
+	return turn.fetchJson({
+		url: '/game/world/turn/create-character/reserve-character-name', 
+		body: { firstName, lastName }
+	});
 }
 </script>

@@ -18,8 +18,8 @@ await turn.phase.checkAccess('manageCooperative');
 		<h2>🚪 Verlaten</h2>
 		
 		<div class="mt-md form-check">
-			<input id="leave-action-input" class="form-check-input" type="checkbox">
-			<label for="leave-action-input" class="form-check-label">
+			<input id="leave-input" class="form-check-input" type="checkbox">
+			<label for="leave-input" class="form-check-label">
 				<span id="cooperative-name-span"></span> verlaten
 			</label>
 		</div>
@@ -30,7 +30,7 @@ await turn.phase.checkAccess('manageCooperative');
 		
 		<p>Vrije uitnodigingen: <span id="free-invitations-span"></span></p>
 		
-		<ul id="invite-actions-ul" class="list-compact d-none"></ul>
+		<ul id="invited-members-ul" class="list-compact d-none"></ul>
 		
 		<button id="open-invite-modal-button" class="mt-md btn btn--secondary" type="button" 
 				data-bs-toggle="modal" data-bs-target="#invite-modal">
@@ -40,7 +40,7 @@ await turn.phase.checkAccess('manageCooperative');
 	
 	<h2>🤝 Toetreden</h2>
 	
-	<ul id="join-action-ul" class="list-compact d-none"></ul>
+	<ul id="joined-cooperative-ul" class="list-compact d-none"></ul>
 	
 	<button id="open-join-modal-button" class="mt-md btn btn--secondary" type="button" 
 			data-bs-toggle="modal" data-bs-target="#join-modal">
@@ -50,7 +50,7 @@ await turn.phase.checkAccess('manageCooperative');
 	<div id="found-section">
 		<h2>🌱 Oprichten</h2>
 		
-		<ul id="found-action-ul" class="list-compact d-none"></ul>
+		<ul id="founded-cooperative-ul" class="list-compact d-none"></ul>
 		
 		<button id="open-found-modal-button" class="mt-md btn btn--secondary" type="button" 
 				data-bs-toggle="modal" data-bs-target="#found-modal">
@@ -217,30 +217,42 @@ import { validateName } from '/js/name.validation.js';
 
 let elements;
 let modals;
-let constants;
-let character;
-let actions;
+let data;
 
-document.addEventListener('DOMContentLoaded', () => {
-	turn.phase.initialize();
+document.addEventListener('DOMContentLoaded', async () => {
+	await turn.phase.initialize();
 });
 
 // Turn phase
-turn.phase.reset = function() {
-	actions = {
+turn.phase.reset = async function() {
+	const oldActions = turn.storage.load('phaseActions.manageCooperativeActions');
+	
+	if (oldActions?.found)
+		await suspendReservations();
+	
+	const actions = {
 		leave: null,
 		invite: [],
 		join: null,
 		found: null
 	}
 
-	turn.storage.save({ key: 'phaseActions.manageCooperativeActions', value: actions });
+	turn.storage.save({ 
+		key: 'phaseActions.manageCooperativeActions', 
+		value: actions 
+	});
 }
 
 turn.phase.load = function() {
-	actions = turn.storage.load('phaseActions.manageCooperativeActions');
-	constants = { isBirthTurn: turn.storage.load('type') === 'birth' };
-	character = { cooperative: turn.storage.load('character.cooperative') };
+	const actions = turn.storage.load('phaseActions.manageCooperativeActions');
+	
+	data = {
+		leave: actions.leave,
+		cooperative: turn.storage.load('character.cooperative'),
+		joinedCooperative: turn.storage.load('character.joinedCooperative'),
+		foundedCooperative: turn.storage.load('character.foundedCooperative'),
+		isBirthTurn: turn.storage.load('type') === 'birth'
+	};
 	
 	cacheElements();
 	createModals();
@@ -249,7 +261,38 @@ turn.phase.load = function() {
 }
 
 turn.phase.save = function() {
-	turn.storage.save({ key: 'phaseActions.manageCooperativeActions', value: actions });
+	const actions = {
+		leave: data.leave,
+		invite: data.cooperative?.invitedMembers.map((i) => ({ inviteeId: i.id }))
+			?? [],
+		join: data.joinedCooperative 
+			? { cooperativeId: data.joinedCooperative.id } 
+			: null,
+		found: data.foundedCooperative 
+			? {
+				cooperativeId: data.foundedCooperative.id,
+				isOpen: data.foundedCooperative.isOpen,
+				capacity: data.foundedCooperative.capacity
+			}
+			: null 
+	};
+	
+	turn.storage.save({ 
+		key: 'character.cooperative', 
+		value: data.cooperative 
+	});
+	turn.storage.save({
+		key: 'character.joinedCooperative', 
+		value: data.joinedCooperative 
+	});
+	turn.storage.save({ 
+		key: 'character.foundedCooperative', 
+		value: data.foundedCooperative 
+	});
+	turn.storage.save({ 
+		key: 'phaseActions.manageCooperativeActions', 
+		value: actions 
+	});
 }
 
 turn.phase.updateUI = function() {
@@ -267,7 +310,7 @@ turn.phase.confirm = function () {
 function cacheElements() {
 	elements = {
 		leaveSection: document.getElementById('leave-section'),
-		leave: document.getElementById('leave-action-input'),
+		leave: document.getElementById('leave-input'),
 		cooperativeName: document.getElementById('cooperative-name-span'),
 		
 		inviteSection: document.getElementById('invite-section'),
@@ -277,7 +320,7 @@ function cacheElements() {
 		lastName: document.getElementById('last-name-input'),
 		inviteNameError: document.getElementById('invite-name-error'),
 		inviteForm: document.getElementById('invite-form'),
-		invite: document.getElementById('invite-actions-ul'),
+		invitedMembers: document.getElementById('invited-members-ul'),
 		
 		openJoinModal: document.getElementById('open-join-modal-button'),
 		method: document.getElementById('method-select'),
@@ -285,7 +328,7 @@ function cacheElements() {
 		joinName: document.getElementById('join-name-input'),
 		joinNameError: document.getElementById('join-name-error'),
 		joinForm: document.getElementById('join-form'),
-		join: document.getElementById('join-action-ul'),
+		joinedCooperative: document.getElementById('joined-cooperative-ul'),
 		
 		foundSection: document.getElementById('found-section'),
 		openFoundModal: document.getElementById('open-found-modal-button'),
@@ -294,7 +337,7 @@ function cacheElements() {
 		foundName: document.getElementById('found-name-input'),
 		foundNameError: document.getElementById('found-name-error'),
 		foundForm: document.getElementById('found-form'),
-		found: document.getElementById('found-action-ul')
+		foundedCooperative: document.getElementById('founded-cooperative-ul')
 	};
 }
 
@@ -328,12 +371,14 @@ function addEventListeners() {
 }
 
 function initializeControls() {
-	elements.cooperativeName.value = character.cooperative?.name ?? '';
+	elements.cooperativeName.value = data.cooperative?.name ?? '';
 }
 
 // Event handlers
 function handleLeaveActionChange() {
-	actions.leave = elements.leave.checked ? true : null;
+	data.leftCooperative = 
+	
+	data.leave = elements.leave.checked ? true : null;
 	
 	turn.phase.updateUI();
 }
@@ -346,19 +391,19 @@ async function handleInvite(event) {
 		lastName: elements.lastName.value 
 	});
 	
-	if (!result)
-		return;
+	if (result === null)
+		return; // this should never happen
 	
 	if (result.error) {
 		elements.inviteNameError.textContent = result.error;
 		return;
 	}
 	
-	actions.invite.push({ 
-		inviteeId: result.character.id,
-		inviteeFirstName: result.character.firstName,
-		inviteeLastName: result.character.lastName,
-		inviteeUsername: result.character.username
+	data.cooperative.invitedMembers.push({ 
+		id: result.character.id,
+		firstName: result.character.firstName,
+		lastName: result.character.lastName,
+		username: result.character.username
 	});
 
 	turn.phase.updateUI();
@@ -395,17 +440,17 @@ async function handleJoin(event) {
 		? { cooperative: { id: null, name: null } }
 		: await getCooperative(elements.joinName.value);
 	
-	if (!result)
-		return;
+	if (result === null)
+		return; // this should never happen
 	
 	if (result.error) {
 		elements.joinNameError.textContent = result.error;
 		return;
 	}
 	
-	actions.join = { 
-		cooperativeId: result.cooperative.id,
-		cooperativeName: result.cooperative.name 
+	data.joinedCooperative = { 
+		id: result.cooperative.id,
+		name: result.cooperative.name 
 	};
 	
 	turn.phase.updateUI();
@@ -438,17 +483,17 @@ async function handleFound(event) {
 	
 	const result = await reserveCooperativeName(elements.foundName.value);
 	
-	if (!result)
-		return;
+	if (result === null)
+		return false; // this should never happen
 	
 	if (result.error) {
 		elements.foundNameError.textContent = result.error;
 		return;
 	}
 	
-	actions.found = { 
-		cooperativeId: result.cooperative.id,
-		cooperativeName: result.cooperative.name,
+	data.foundedCooperative = { 
+		id: result.cooperative.id,
+		name: result.cooperative.name,
 		isOpen: elements.access.value === 'open',
 		capacity: elements.capacity.value
 	};
@@ -471,37 +516,36 @@ function handleFoundNameInput() {
 
 // Update UI
 function renderLeave() {
-	elements.leave.checked = actions.leave ? true : false;
+	elements.leave.checked = data.leave ? true : false;
 	
 	elements.leave.disabled = 
-		Boolean(actions.join) ||
-		Boolean(actions.found) ||
+		Boolean(data.joinedCooperative) ||
+		Boolean(data.foundedCooperative) ||
 		turn.phase.disabled;
 	
 	elements.leaveSection.classList.toggle(
         'd-none',
-        !Boolean(character.cooperative)
+        !Boolean(data.cooperative)
     );
 }
 
 function renderInvite() {
 	const freeInvitations = 
-		(character.cooperative?.freeInvitations ?? 0) - actions.invite.length;
+		(data.cooperative?.capacity ?? 0) - 
+		(data.cooperative?.invitedMembers.length ?? 0);
 	
 	elements.freeInvitations.value = freeInvitations;
-	elements.invite.innerHTML = '';
+	elements.invitedMembers.replaceChildren();
 	
-	actions.invite.forEach((ia, index) => {
+	data.cooperative?.invitedMembers.forEach((ia, index) => {
 		const li = document.createElement('li');
 		li.className = 'list-item-justify';
 		
-		//li.dataset.inviteeId = ia.inviteeId;
-		
 		const small = document.createElement('small');
-		small.textContent = `(${ia.inviteeUsername})`;
+		small.textContent = `(${ia.username})`;
 		
 		const span = document.createElement('span');
-		span.textContent = `${ia.inviteeFirstName} ${ia.inviteeLastName}`;
+		span.textContent = `${ia.firstName} ${ia.lastName}`;
 		
 		const button = document.createElement('button');
 		button.type = 'button';
@@ -512,7 +556,7 @@ function renderInvite() {
 			if (button.disabled)
 				return;
 			
-			actions.invite.splice(index, 1);
+			data.cooperative.invitedMembers.splice(index, 1);
 			
 			turn.phase.updateUI();
 		});
@@ -520,36 +564,34 @@ function renderInvite() {
 		span.appendChild(small);
 		li.appendChild(span);
 		li.appendChild(button);
-		elements.invite.appendChild(li);
+		elements.invitedMembers.appendChild(li);
 	});
 	
-	elements.invite.classList.toggle(
+	elements.invitedMembers.classList.toggle(
         'd-none',
-        actions.invite.length === 0
+        data.cooperative?.invitedMembers.length === 0
     );
 	
 	elements.openInviteModal.disabled = 
-		Boolean(actions.leave) ||
+		Boolean(data.leave) ||
 		freeInvitations <= 0 ||
 		turn.phase.disabled;
 	
 	elements.inviteSection.classList.toggle(
         'd-none',
-        !Boolean(character.cooperative)
+        !Boolean(data.cooperative)
     );
 }
 
 function renderJoin() {
-	console.log(JSON.stringify(actions.join));
+	elements.joinedCooperative.replaceChildren();
 	
-	elements.join.innerHTML = '';
-	
-	if (actions.join) {
+	if (data.joinedCooperative) {
 		const li = document.createElement('li');
 		li.className = 'list-item-justify';
 
 		const span = document.createElement('span');
-		span.textContent = actions.join.cooperativeName ?? '(willekeurige coöperatie)';
+		span.textContent = data.joinedCooperative.name ?? '(willekeurige coöperatie)';
 		span.classList.toggle('disabled', turn.phase.disabled);
 		
 		const button = document.createElement('button');
@@ -561,29 +603,29 @@ function renderJoin() {
 			if (button.disabled)
 				return;
 			
-			actions.join = null;
+			data.joinedCooperative = null;
 			
 			turn.phase.updateUI();
 		});
 		
 		li.appendChild(span);
 		li.appendChild(button);
-		elements.join.appendChild(li);
+		elements.joinedCooperative.appendChild(li);
 	}
 	
-	elements.join.classList.toggle(
+	elements.joinedCooperative.classList.toggle(
         'd-none',
-        !Boolean(actions.join)
+        !Boolean(data.joinedCooperative)
     );
 	
 	elements.openJoinModal.classList.toggle(
         'd-none',
-        Boolean(actions.join)
+        Boolean(data.joinedCooperative)
     );
 	
 	elements.openJoinModal.disabled = 
-		(Boolean(character.cooperative) && !Boolean(actions.leave)) ||
-		Boolean(actions.found) ||
+		(Boolean(data.cooperative) && !Boolean(data.leave)) ||
+		Boolean(data.foundedCooperative) ||
 		turn.phase.disabled;
 	
 	elements.method.value = '';
@@ -592,19 +634,19 @@ function renderJoin() {
 }
 
 function renderFound() {
-	elements.found.innerHTML = '';
+	elements.foundedCooperative.replaceChildren();
 	
-	if (actions.found) {
+	if (data.foundedCooperative) {
 		const li = document.createElement('li');
 		li.className = 'list-item-justify';
 		
-		const access = actions.found.isOpen ? 'open' : 'privé';
-		const capacity = actions.found.capacity;
+		const access = data.foundedCooperative.isOpen ? 'open' : 'privé';
+		const capacity = data.foundedCooperative.capacity;
 		const small = document.createElement('small');
 		small.textContent = `(${access}, max. ${capacity})`;
 		
 		const span = document.createElement('span');
-		span.textContent = `${actions.found.cooperativeName} `;
+		span.textContent = `${data.foundedCooperative.name} `;
 		
 		const button = document.createElement('button');
 		button.type = 'button';
@@ -615,12 +657,15 @@ function renderFound() {
 			if (button.disabled)
 				return;
 			
-			const result = await cancelCooperativeName(actions.found.cooperativeId);
+			const result = await cancelCooperativeName(data.foundedCooperative.id);
 			
-			if (!result?.success)
-				return;
+			if (result === null)
+				return; // this should never happen
 			
-			actions.found = null;
+			if (result.error)
+				return; // this should never happen
+			
+			data.foundedCooperative = null;
 			
 			turn.phase.updateUI();
 		});
@@ -628,27 +673,27 @@ function renderFound() {
 		span.appendChild(small);
 		li.appendChild(span);
 		li.appendChild(button);
-		elements.found.appendChild(li);
+		elements.foundedCooperative.appendChild(li);
 	}
 	
-	elements.found.classList.toggle(
+	elements.foundedCooperative.classList.toggle(
         'd-none',
-        !Boolean(actions.found)
+        !Boolean(data.foundedCooperative)
     );
 	
 	elements.openFoundModal.classList.toggle(
         'd-none',
-        Boolean(actions.found)
+        Boolean(data.foundedCooperative)
     );
 	
 	elements.openFoundModal.disabled = 
-		(Boolean(character.cooperative) && !Boolean(actions.leave)) ||
-		Boolean(actions.join) ||
+		(Boolean(data.cooperative) && !Boolean(data.leave)) ||
+		Boolean(data.joinedCooperative) ||
 		turn.phase.disabled;
 	
 	elements.foundSection.classList.toggle(
         'd-none',
-        constants.isBirthTurn
+        data.isBirthTurn
     );
 	
 	elements.access.value = '';
@@ -656,59 +701,37 @@ function renderFound() {
 }
 
 // Fetch
-async function reserveCooperativeName(cooperativeName) {
-	try {
-		const json = await turn.fetchJson({
-			url: '/game/world/turn/manage-cooperative/reserve-cooperative-name', 
-			body: { cooperativeName }
-		});
-		
-		return json;
-	} catch (err) {
-		turn.showNetworkError();
-		return null;
-	}
+function suspendReservations() {
+	return turn.fetchJson({
+		url: '/game/world/turn/manage-cooperative/suspend-reservations'
+	});
 }
 
-async function cancelCooperativeName(cooperativeId) {
-	try {
-		const json = await turn.fetchJson({
-			url: '/game/world/turn/manage-cooperative/cancel-cooperative-name', 
-			body: { cooperativeId }
-		});
-		
-		return json;
-	} catch (err) {
-		turn.showNetworkError();
-		return null;
-	}
+function reserveCooperativeName(cooperativeName) {
+	return turn.fetchJson({
+		url: '/game/world/turn/manage-cooperative/reserve-cooperative-name', 
+		body: { cooperativeName }
+	});
 }
 
-async function getCooperative(cooperativeName) {
-	try {
-		const json = await turn.fetchJson({
-			url: '/game/world/turn/manage-cooperative/get-cooperative', 
-			body: { cooperativeName }
-		});
-		
-		return json;
-	} catch (err) {
-		turn.showNetworkError();
-		return null;
-	}
+function cancelCooperativeName(cooperativeId) {
+	return turn.fetchJson({
+		url: '/game/world/turn/manage-cooperative/cancel-cooperative-name', 
+		body: { cooperativeId }
+	});
 }
 
-async function getCharacter({ firstName, lastName }) {
-	try {
-		const json = await turn.fetchJson({
-			url: '/game/world/turn/manage-cooperative/get-character', 
-			body: { firstName, lastName }
-		});
-		
-		return json;
-	} catch (err) {
-		turn.showNetworkError();
-		return null;
-	}
+function getCooperative(cooperativeName) {
+	return turn.fetchJson({
+		url: '/game/world/turn/manage-cooperative/get-cooperative', 
+		body: { cooperativeName }
+	});
+}
+
+function getCharacter({ firstName, lastName }) {
+	return turn.fetchJson({
+		url: '/game/world/turn/manage-cooperative/get-character', 
+		body: { firstName, lastName }
+	});
 }
 </script>

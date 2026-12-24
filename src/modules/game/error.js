@@ -30,13 +30,3 @@ export const GAME_ERROR = Object.freeze({
 		message: 'Er bestaat geen coöperatie met deze naam.'
 	}
 });
-
-export class GameError extends Error {
-	constructor({ status, code, message }) {
-		super(message);
-		
-		this.name = 'GameError';
-		this.code = code;
-		this.status = status;
-	}
-}

@@ -6,10 +6,6 @@ import {
 	BIRTH_PHASES,
 	NORMAL_PHASES
 } from '#modules/game/rules.js';
-/*import { 
-	GAME_ERROR,
-	GameError 
-} from '#modules/game/error.js';*/
 
 // Turn
 import { 
@@ -82,27 +78,34 @@ import {
 } from './validation.js';
 
 import {
-	listProductTypes,
-	listRecreationTypes,
-	listConstructibleBuildingTypes,
-	listJobTypes,
-	lockTurn,
-	findTurn,
+	listAllProductTypes,
+	listAllRecreationTypes,
+	listAllConstructibleBuildingTypes,
+	findConstructionSiteType,
+	listAllJobTypes,
+	findTurnForUpdate,
 	updateTurn,
 	findCharacter,
 	findCharacterState,
-	findProducts,
-	findBuildings,
+	listProducts,
+	listCurrentBuildings,
+	listConstructBuildings,
+	listBuyBuildings,
+	listRequestBuildings,
 	deleteUnreferencedBuildings,
-	findEmployeeContracts,
-	findEmployerContracts,
-	findSelfEmploymentContracts,
-	findTenantAgreements,
-	findLandlordAgreements,
-	findCooperative,
+	listEmployeeContracts,
+	listEmployerContracts,
+	listSelfEmploymentContracts,
+	listTenantAgreements,
+	listLandlordAgreements,
+	findCurrentCooperative,
+	findJoinCooperative,
+	findFoundCooperative,
 	deleteUnreferencedCooperatives,
-	startProcessActions,
-	finishProcessActions
+	listCurrentMembers,
+	listInviteMembers,
+	insertCronRun,
+	updateCronRun
 } from './repository.js';
 
 //===============================================================================================//
@@ -120,78 +123,108 @@ const PHASE_URLS = {
 };
 
 // Load
-async function loadConstants({ characterState,
-							   trx }) {
-	if (!characterState) {
-		const [
-			jobTypes,
-			recreationTypes
-		] = await Promise.all([
-			listJobTypes(trx),
-			listRecreationTypes(trx)
-		]);
-		
-		return {
-			jobTypes,
-			recreationTypes
-		};
+function calculateExpiresAt() {
+	const now = new Date();
+	const nextProcessAt = new Date(now);
+
+	nextProcessAt.setUTCHours(2, 0, 0, 0);
+
+	if (nextProcessAt <= now) {
+	  nextProcessAt.setUTCDate(nextProcessAt.getUTCDate() + 1);
 	}
-	
+
+	return nextProcessAt.getTime();
+}
+
+async function loadBirthTurnConstants(trx) {
+	const [
+		jobTypes,
+		recreationTypes
+	] = await Promise.all([
+		listAllJobTypes(trx),
+		listAllRecreationTypes(trx)
+	]);
+
+	return {
+		jobTypes,
+		recreationTypes
+	};
+}
+
+async function loadNormalTurnConstants(trx) {
 	const [
 		productTypes,
+		constructionSiteType,
 		constructibleBuildingTypes
 	] = await Promise.all([
-		listProductTypes(trx),
-		listConstructibleBuildingTypes(trx)
+		listAllProductTypes(trx),
+		findConstructionSiteType(trx),
+		listAllConstructibleBuildingTypes(trx)
 	]);
 	
 	return {
 		productTypes,
+		constructionSiteType,
 		constructibleBuildingTypes
 	};
 }
 
-async function loadCharacterData({ character,
-								   characterState,
-								   trx }) {
-	if (!character) {
-		return {
-			firstName: null,
-			lastName: null,
-			cooperative: null
+async function loadBirthTurnState({ character,
+									isSaved,
+									trx }) {
+	const joinCooperative = isSaved
+		? await findJoinCooperative({ characterId: character.id, trx })
+		: null;
+	
+	return {
+		firstName: character?.firstName ?? null,
+		lastName: character?.lastName ?? null,
+		cooperatives: {
+			current: null,
+			join: joinCooperative,
+			found: null
 		}
 	}
-	
+}
+
+async function loadNormalTurnState({ character,
+									 characterState,
+									 isSaved,
+									 trx }) {
 	const characterId = character.id;
-	
-	if (!characterState) {
-		const cooperative = await findCooperative({ characterId, trx });
-		
-		return {
-			firstName: character.firstName,
-			lastName: character.lastName,
-			cooperative: cooperative ?? null
-		}
-	}
 	
 	const [
 		products,
-		buildings,
+		currentBuildings,
+		constructBuildings,
+		buyBuildings,
+		requestBuildings,
 		employeeContracts,
 		employerContracts,
 		selfEmploymentContracts,
 		tenantAgreements,
 		landlordAgreements,
-		cooperative
+		currentCooperative,
+		joinCooperative,
+		foundCooperative,
+		currentMembers,
+		inviteMembers
 	] = await Promise.all([
-		findProducts({ characterId, trx }),
-		findBuildings({ characterId, trx }),
-		findEmployeeContracts({ characterId, trx }),
-		findEmployerContracts({ characterId, trx }),
-		findSelfEmploymentContracts({ characterId, trx }),
-		findTenantAgreements({ characterId, trx }),
-		findLandlordAgreements({ characterId, trx }),
-		findCooperative({ characterId, trx })
+		listProducts({ characterId, trx }),
+		listCurrentBuildings({ characterId, trx }),
+		isSaved ? listConstructBuildings({ characterId, trx }) : null,
+		isSaved ? listBuyBuildings({ characterId, trx }) : null,
+		isSaved ? listRequestBuildings({ characterId, trx }) : null,
+		listEmployeeContracts({ characterId, trx }),
+		listEmployerContracts({ characterId, trx }),
+		listSelfEmploymentContracts({ characterId, trx }),
+		listTenantAgreements({ characterId, trx }),
+		listLandlordAgreements({ characterId, trx }),
+		findCurrentCooperative({ characterId, trx }),
+		isSaved ? findJoinCooperative({ characterId, trx }) : null,
+		isSaved ? findFoundCooperative({ characterId, trx }) : null,
+		listCurrentMembers({ characterId, trx }),
+		listInviteMembers({ characterId, trx })
 	]);
 	
 	return {
@@ -200,28 +233,57 @@ async function loadCharacterData({ character,
 		hoursAvailable: characterState.hoursAvailable,
 		tiles: characterState.tiles,
 		products,
-		buildings,
+		buildings: {
+			current: currentBuildings,
+			construct: constructBuildings,
+			buy: buyBuildings,
+			request: requestBuildings
+		},
 		employeeContracts,
 		employerContracts,
 		selfEmploymentContracts,
 		tenantAgreements,
 		landlordAgreements,
-		cooperative: cooperative ?? null,
+		cooperatives: {
+			current: currentCooperative,
+			join: joinCooperative,
+			found: foundCooperative
+		},
+		member: {
+			current: currentMembers,
+			invite: inviteMembers
+		}
 	}
 }
 
-async function loadPhaseActions({ character,
-								  characterState,
-								  isSaved,
-								  trx }) {	
+async function loadBirthTurnActions({ characterId,
+									  isSaved,
+									  trx }) {
 	if (!isSaved) {
-		if (!characterState) {
-			return {
-				createCharacterActions: null,	
-				manageCooperativeActions: null	
-			};
-		}
-		
+		return {
+			createCharacterActions: null,
+			manageCooperativeActions: null
+		};
+	}
+	
+	const [
+		createCharacterActions,
+		manageCooperativeActions
+	] = await Promise.all([
+		loadCreateCharacterActions({ characterId, trx }),
+		loadManageCooperativeActions({ characterId, trx })
+	]);
+	
+	return {
+		createCharacterActions,
+		manageCooperativeActions
+	};
+}
+
+async function loadNormalTurnActions({ characterId,
+									   isSaved,
+									   trx }) {
+	if (!isSaved) {
 		return {
 			manageBuildingsActions: null,	
 			manageEmploymentContractsActions: null,	
@@ -231,23 +293,6 @@ async function loadPhaseActions({ character,
 			shareActions: null,	
 			consumeActions: null,	
 			manageCooperativeActions: null	
-		};
-	}
-	
-	const characterId = character.id;
-	
-	if (!characterState) {
-		const [
-			createCharacterActions,
-			manageCooperativeActions
-		] = await Promise.all([
-			loadCreateCharacterActions({ characterId, trx }),
-			loadManageCooperativeActions({ characterId, trx })
-		]);
-		
-		return {
-			createCharacterActions,
-			manageCooperativeActions
 		};
 	}
 	
@@ -283,10 +328,62 @@ async function loadPhaseActions({ character,
 	};
 }
 
-function loadPhaseURLs(characterState) {
-	const phaseURLs = characterState ? NORMAL_PHASES : BIRTH_PHASES;
+async function loadBirthTurn({ character,
+							   isSaved,
+							   trx }) {
+	if (character) {
+		await deleteUnreferencedCooperatives({ founderId: character.id, trx });
+	}
+	
+	const [
+		constants, 
+		turnState, 
+		phaseActions
+	] = await Promise.all([
+		loadBirthTurnConstants(trx),
+		loadBirthTurnState({ character, isSaved, trx }),
+		loadBirthTurnActions({ characterId: character?.id, isSaved, trx })
+	]);
+	
+	const phaseURLs = BIRTH_PHASES;
+	
+	return {
+		type: 'birth',
+		constants,
+		...turnState,
+		phaseActions,
+		phaseURLs
+	}
+}
 
-	return phaseURLs.map(phase => PHASE_URLS[phase]);
+async function loadNormalTurn({ character,
+								characterState,
+								isSaved,
+								trx }) {
+	if (character) {
+		await deleteUnreferencedCooperatives({ founderId: character.id, trx });
+		await deleteUnreferencedBuildings({ ownerId: character.id, trx });
+	}
+	
+	const [
+		constants, 
+		turnState, 
+		phaseActions
+	] = await Promise.all([
+		loadNormalTurnConstants(trx),
+		loadNormalTurnState({ character, characterState, isSaved, trx }),
+		loadNormalTurnActions({ characterId: character.id, isSaved, trx })
+	]);
+	
+	const phaseURLs = NORMAL_PHASES;
+	
+	return {
+		type: 'normal',
+		constants,
+		...turnState,
+		phaseActions,
+		phaseURLs
+	}
 }
 
 // Save
@@ -350,14 +447,8 @@ async function saveNormalTurn({ characterId,
 		trx
 	});
 	
-	await deleteUnreferencedBuildings({ 
-		ownerId: characterId, 
-		trx 
-	});
-	await deleteUnreferencedCooperatives({ 
-		founderId: characterId,
-		trx 
-	});
+	await deleteUnreferencedBuildings({ ownerId: characterId, trx });
+	await deleteUnreferencedCooperatives({ founderId: characterId, trx });
 }
 
 async function saveBirthTurn({ characterId,
@@ -384,39 +475,29 @@ async function saveBirthTurn({ characterId,
 		trx
 	});
 	
-	await deleteUnreferencedCooperatives({ 
-		founderId: characterId,
-		trx 
-	});
+	await deleteUnreferencedCooperatives({ founderId: characterId, trx });
 }
 
 // Clean up DB
 async function deleteUnreferenced({ characterId,
 									characterState,
-									fromPhaseIndex = 0,
 									trx = knex }) {
 	if (!characterState) {
-		if (fromPhaseIndex <= BIRTH_PHASES.indexOf('manageCooperative')) {
-			await deleteUnreferencedCooperatives({ founderId: characterId, trx });
-		}
-	}
-	
-	if (fromPhaseIndex <= NORMAL_PHASES.indexOf('manageBuildings')) {
-		await deleteUnreferencedBuildings({ ownerId: characterId, trx });
-	}
-	
-	if (fromPhaseIndex <= NORMAL_PHASES.indexOf('manageCooperative')) {
 		await deleteUnreferencedCooperatives({ founderId: characterId, trx });
+		return;
 	}
+	
+	await deleteUnreferencedBuildings({ ownerId: characterId, trx });
+	await deleteUnreferencedCooperatives({ founderId: characterId, trx });
 }
 
 //===============================================================================================//
 
 // Load turn
-export function loadTurn({ userId, 
+/*export function loadTurn({ userId, 
 						   worldId }) {
 	return knex.transaction(async (trx) => {
-		await lockTurn({
+		await findTurnForUpdate({
             userId,
             worldId,
             trx
@@ -490,14 +571,14 @@ export function loadTurn({ userId,
 			expiresAt
 		};
 	});
-}
+}*/
 
-// Save turn
-export function saveTurn({ userId, 
-						   worldId,
-						   phaseActions }) {
+
+// Load turn
+export function loadTurn({ userId, 
+						   worldId }) {
 	return knex.transaction(async (trx) => {
-		await lockTurn({
+		const { isSaved } = await findTurnForUpdate({
             userId,
             worldId,
             trx
@@ -509,8 +590,48 @@ export function saveTurn({ userId,
 			trx
 		});
 		
-		const characterId = character.id;
+		const characterState = character
+			? await findCharacterState({
+				characterId: character.id,
+				trx
+			})
+			: undefined;
+		
+		const turnData = {
+			character,
+			characterState,
+			isSaved
+		}
+		
+		const result = characterState
+			? await loadNormalTurn({ ...turnData, trx })
+			: await loadBirthTurn({ ...turnData, trx })
+		
+		return {
+			...result,
+			isSaved,
+			expiresAt: calculateExpiresAt()
+		};
+	});
+}
 
+// Save turn
+export function saveTurn({ userId, 
+						   worldId,
+						   phaseActions }) {
+	return knex.transaction(async (trx) => {
+		await findTurnForUpdate({
+            userId,
+            worldId,
+            trx
+        });
+		
+		const { id: characterId } = await findCharacter({
+			userId,
+			worldId,
+			trx
+		});
+		
 		const characterState = await findCharacterState({
 			characterId,
 			trx
@@ -540,10 +661,9 @@ export function saveTurn({ userId,
 
 // Cancel turn
 export function cancelTurn({ userId, 
-							 worldId,
-							 fromPhaseIndex = 0 }) {
+							 worldId }) {
 	return knex.transaction(async (trx) => {
-		await lockTurn({
+		await findTurnForUpdate({
             userId,
             worldId,
             trx
@@ -566,7 +686,6 @@ export function cancelTurn({ userId,
 			await deleteUnreferenced({
 				characterId,
 				characterState,
-				fromPhaseIndex,
 				trx
 			});
 		}
@@ -575,7 +694,7 @@ export function cancelTurn({ userId,
 
 // Process turn
 export async function processTurn() {
-	const [runId] = await startProcessActions();
+	const [cronRunId] = await insertCronRun();
 	
 	try {
 		await knex.transaction(async (trx) => {
@@ -591,13 +710,13 @@ export async function processTurn() {
 			//await processFinishTurn(trx);
 		});
 
-		await finishProcessActions({ 
-			runId, 
+		await updateCronRun({ 
+			cronRunId, 
 			status: 'success'
 		});
 	} catch (err) {
-		await finishProcessActions({ 
-			runId, 
+		await updateCronRun({ 
+			cronRunId, 
 			status: 'failed', 
 			errorMessage: err.message
 		});

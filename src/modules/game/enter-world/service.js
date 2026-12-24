@@ -3,7 +3,7 @@ import { BadRequestError } from '#utils/errors.js';
 
 // Enter world
 import {
-	listWorlds,
+	listAllWorlds,
 	findWorld
 } from './repository.js';
 
@@ -16,7 +16,7 @@ const MSG_INVALID_WORLD = 'Deze wereld bestaat niet.';
 
 // Enter world
 export async function prepareEnterWorldOptions() {
-	const worlds = await listWorlds();
+	const worlds = await listAllWorlds();
 	
 	return { worlds };
 }

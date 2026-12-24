@@ -14,10 +14,7 @@ import {
 } from '#modules/game/middleware.js';
 
 // Turn
-import { 
-	saveTurnSchema,
-	cancelTurnSchema
-} from './validation.js';
+import { saveTurnSchema } from './validation.js';
 
 import {
 	handleLoadTurn,
@@ -77,7 +74,6 @@ router.post('/cancel',
 	limitGameActionsRate,
 	requireWorldEntered,
 	requireCanPlayTurn,
-	requireValidation(cancelTurnSchema),
 	handleCancelTurn
 );
 

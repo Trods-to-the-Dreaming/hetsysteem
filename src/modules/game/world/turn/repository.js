@@ -4,7 +4,7 @@ import knex from '#utils/db.js';
 //===============================================================================================//
 
 // Product types
-export function listProductTypes(trx = knex) {
+export function listAllProductTypes(trx = knex) {
 	return trx('product_types')
 		.select({
 			id: 'id',
@@ -14,7 +14,7 @@ export function listProductTypes(trx = knex) {
 }
 
 // Recreation types
-export function listRecreationTypes(trx = knex) {
+export function listAllRecreationTypes(trx = knex) {
 	return trx('recreation_types as r')
 		.select({
 			id: 'r.product_type_id',
@@ -25,19 +25,28 @@ export function listRecreationTypes(trx = knex) {
 };
 
 // Building types
-export function listConstructibleBuildingTypes(trx = knex) {
+export function listAllConstructibleBuildingTypes(trx = knex) {
 	return trx('building_types')
 		.select({
 			id: 'id',
-			slug: 'slug',
 			name: 'name'
 		})
-		.where('is_constructible', true)
+		.where({ is_constructible: true })
 		.orderBy('id');
 }
 
+export function findConstructionSiteType(trx = knex) {
+	return trx('building_types')
+		.select({
+			id: 'id',
+			name: 'name'
+		})
+		.where({ slug: 'construction-site' })
+		.first();
+}
+
 // Job types
-export function listJobTypes(trx = knex) {
+export function listAllJobTypes(trx = knex) {
 	return trx('building_types')
 		.select({
 			id: 'id',
@@ -47,10 +56,11 @@ export function listJobTypes(trx = knex) {
 }
 
 // Turns
-export function lockTurn({ userId,
-						   worldId,
-						   trx = knex }) {
+export function findTurnForUpdate({ userId,
+								    worldId,
+								    trx = knex }) {
 	return trx('turns')
+		.select({ isSaved: 'is_saved' })
 		.where({
 			user_id: userId,
 			world_id: worldId
@@ -58,18 +68,6 @@ export function lockTurn({ userId,
 		.forUpdate()
 		.first();
 }
-
-export function findTurn({ userId, 
-						   worldId, 
-						   trx = knex }) {
-	return trx('turns')
-		.select({ isSaved: 'is_saved' })
-		.where({ 
-			user_id: userId,
-			world_id: worldId
-		})
-		.first();
-};
 
 export function updateTurn({ userId, 
 						     worldId, 
@@ -107,89 +105,123 @@ export function findCharacterState({ characterId,
 			hoursAvailable: 'hours_available',
 			tiles: 'tiles'
 		})
-		.where({ 'character_id': characterId })
+		.where({ character_id: characterId })
 		.first();
 }
 
 // Products
-export function findProducts({ characterId,
+export function listProducts({ characterId,
 							   trx = knex }) {
 	return trx('products')
 		.select({
 			typeId: 'product_type_id',
 			quantity: 'quantity'
 		})
-		.where({ 'owner_id': characterId })
+		.where({ owner_id: characterId })
 		.orderBy('typeId');
 }
 
 // Buildings
-export function findBuildings({ characterId, trx = knex }) {
-	return trx('buildings as b')
-		.select({
-			id: 'b.id',
-			name: 'b.name',
-			buildingTypeId: trx.raw(
-				'COALESCE(bs.building_type_id, construction_site.id)'
-			),
-			buildingTypeName: trx.raw(
-				'COALESCE(bt.name, construction_site.name)'
-			),
-			targetBuildingTypeId: trx.raw(
-				'COALESCE(cs.target_building_type_id, ca.building_type_id)'
-			),
-			targetBuildingTypeName: trx.raw(
-				`COALESCE(
-					construction_site_target_bt.name,
-					construct_action_target_bt.name
-				)`
-			),
-			bricksUsed: trx.raw('COALESCE(cs.bricks_used, 0)'),
-			bricksNeeded: trx.raw(
-				`COALESCE(
-					cs.bricks_needed,
-					construct_action_target_bt.bricks_needed
-				)`
-			)
-		})
-		.leftJoin('building_states as bs', 'b.id', 'bs.building_id')
-		.leftJoin('construction_sites as cs', 'b.id', 'cs.building_id')
-		.leftJoin('construct_actions as ca', 'b.id', 'ca.building_id')
-		.leftJoin('building_types as bt', 'bs.building_type_id', 'bt.id')
-		.leftJoin('building_types as construction_site', function() {
-			this.on('construction_site.slug', '=', trx.raw('?', ['construction-site']));
-		})
+export function listCurrentBuildings({ characterId, 
+									   trx = knex }) {
+    return trx('buildings as b')
+        .select({
+            id: 'b.id',
+            name: 'b.name',
+            typeId: 'current_bt.id',
+            typeName: 'current_bt.name',
+            targetTypeId: 'target_bt.id',
+            targetTypeName: 'target_bt.name',
+            bricksUsed: trx.raw('COALESCE(??, 0)', ['cs.bricks_used']),
+            bricksNeeded: trx.raw('COALESCE(??, ??)', [
+				'cs.bricks_needed', 
+				'target_bt.bricks_needed'
+			])
+        })
+        .leftJoin('building_states as bs', 'b.id', 'bs.building_id')
+        .leftJoin('construction_sites as cs', 'b.id', 'cs.building_id')
+        .leftJoin('building_types as construction_site_type', function() {
+            this.on(
+                'construction_site_type.slug',
+                '=',
+                trx.raw('?', ['construction-site'])
+            );
+        })
+        .leftJoin('building_types as current_bt', function() {
+            this.on(
+                'current_bt.id',
+                '=',
+                trx.raw('COALESCE(??, ??)', [
+                    'bs.building_type_id',
+                    'construction_site_type.id'
+                ])
+            );
+        })
 		.leftJoin(
-			'building_types as construction_site_target_bt',
-			'cs.target_building_type_id',
-			'construction_site_target_bt.id'
+			'building_types as target_bt', 
+			'target_bt.id', 
+			'cs.target_building_type_id'
 		)
-		.leftJoin(
-			'building_types as construct_action_target_bt',
-			'ca.building_type_id',
-			'construct_action_target_bt.id'
-		)
-		.where({ 'b.owner_id': characterId })
-		.orderBy('buildingTypeId');
+        .where({ 'b.owner_id': characterId })
+        .orderBy('typeId');
 }
+
+HIER BEZIG
+export function listConstructBuildings({ characterId, 
+										 trx = knex }) {
+    return trx('construct_actions as ca')
+        .select({
+            id: 'b.id',
+            name: 'b.name',
+            typeId: 'construction_site_type.id',
+            typeName: 'construction_site_type.name',
+            targetTypeId: 'target_bt.id',
+            targetTypeName: 'target_bt.name',
+            bricksUsed: 0,
+            bricksNeeded: 'target_bt.bricks_needed'
+        })
+        .innerJoin('buildings as b', 'b.id', 'ca.building_id')
+        .innerJoin('building_types as construction_site_type', function() {
+            this.on(
+                'construction_site_type.slug',
+                '=',
+                trx.raw('?', ['construction-site'])
+            );
+        })
+        .innerJoin(
+			'building_types as target_bt', 
+			'target_bt.id',
+            'ca.building_type_id'
+		)
+        .where({ 'b.owner_id': characterId })
+        .orderBy('typeId');
+}
+
+
+
+
+
+
+
+
 
 export function deleteUnreferencedBuildings({ ownerId,
 											  trx = knex }) {
 	return trx('buildings')
 		.where({ owner_id: ownerId })
-		.whereNotIn('id', function () {
-			this.select('building_id')
-				.from('building_states');
-		})
-		.whereNotIn('id', function () {
-			this.select('building_id')
-				.from('construct_actions');
-		})
+		.whereNotIn('id', 
+			trx('building_states')
+				.select('building_id')
+		)
+		.whereNotIn('id', 
+			trx('construct_actions')
+				.select('building_id')
+		)
 		.del();
 }
 
 // Employment contracts
-export function findEmployeeContracts({ characterId,
+export function listEmployeeContracts({ characterId,
 										trx = knex }) {
 	return trx('employment_contracts as ec')
 		.select({
@@ -205,7 +237,7 @@ export function findEmployeeContracts({ characterId,
 		.where({ 'ec.employee_id': characterId });
 }
 
-export function findEmployerContracts({ characterId, 
+export function listEmployerContracts({ characterId, 
 										trx = knex }) {
 	return trx('employment_contracts as ec')
 		.select({
@@ -221,7 +253,7 @@ export function findEmployerContracts({ characterId,
 		.where({ 'b.owner_id': characterId })
 }
 
-export function findSelfEmploymentContracts({ characterId, 
+export function listSelfEmploymentContracts({ characterId, 
 											  trx = knex }) {
 	return trx('self_employment_contracts as sec')
 		.select({
@@ -234,7 +266,7 @@ export function findSelfEmploymentContracts({ characterId,
 }
 
 // Rental agreements
-export function findTenantAgreements({ characterId, 
+export function listTenantAgreements({ characterId, 
 									   trx = knex }) {
 	return trx('rental_agreements as ra')
 		.select({
@@ -249,7 +281,7 @@ export function findTenantAgreements({ characterId,
 		.where({ 'ra.tenant_id': characterId });
 }
 
-export function findLandlordAgreements({ characterId, 
+export function listLandlordAgreements({ characterId, 
 										 trx = knex }) {
 	return trx('rental_agreements as ra')
 		.select({
@@ -283,28 +315,29 @@ export function deleteUnreferencedCooperatives({ founderId,
 												 trx = knex }) {
 	return trx('cooperatives')
 		.where({ founder_id: founderId })
-		.whereNotIn('id', function () {
-			this.select('cooperative_id')
-				.from('cooperative_states');
-		})
-		.whereNotIn('id', function () {
-			this.select('cooperative_id')
-				.from('found_actions');
-		})
+		.whereNotIn('id', 
+			trx('cooperative_states')
+				.select('cooperative_id')
+		)
+		.whereNotIn('id', 
+			trx('found_actions')
+				.select('cooperative_id')
+		)
 		.del();
 }
 
-export function startProcessActions(trx = knex) {
-	return trx('cron_process_actions')
+// Cron runs
+export function insertCronRun(trx = knex) {
+	return trx('cron_runs')
 		.insert({ status: 'running' });
 }
 
-export async function finishProcessActions({ runId, 
-											 status, 
-											 errorMessage = null, 
-											 trx = knex }) {
-	await trx('cron_process_actions')
-		.where({ id: runId })
+export async function updateCronRun({ cronRunId, 
+									  status, 
+									  errorMessage = null, 
+									  trx = knex }) {
+	await trx('cron_runs')
+		.where({ id: cronRunId })
 		.update({
 			status,
 			error_message: errorMessage,

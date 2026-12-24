@@ -69,11 +69,32 @@ export function insertCooperative({ founderId,
 									worldId,
 								    cooperativeName,
 								    trx = knex }) {
-	return trx('cooperatives').insert({
+	return trx('cooperatives')
+		.insert({
 			founder_id: founderId,
 			world_id: worldId,
 			name: cooperativeName
 		});
+}
+
+export function updateCooperative({ cooperativeId, 
+									isReclaimable,
+									trx = knex }) {
+	return trx('cooperatives')
+		.where({ cooperative_id: cooperativeId })
+		.update({ is_reclaimable: isReclaimable });
+}
+
+export function updateCooperatives({ founderId, 
+									 isReclaimable,
+									 trx = knex }) {
+	return trx('cooperatives')
+		.whereIn('id', 
+			trx('found_actions')
+				.select('cooperative_id')
+				.where({ founder_id: founderId })
+		)
+		.update({ is_reclaimable: isReclaimable });
 }
 
 export function deleteUnreferencedCooperative({ cooperativeId,
@@ -84,19 +105,19 @@ export function deleteUnreferencedCooperative({ cooperativeId,
 			id: cooperativeId,
 			founder_id: founderId
 		})
-		.whereNotIn('id', function () {
-			this.select('cooperative_id')
-				.from('cooperative_states');
-		})
-		.whereNotIn('id', function () {
-			this.select('cooperative_id')
-				.from('found_actions');
-		})
+		.whereNotIn('id', 
+			trx('cooperative_states')
+				.select('cooperative_id')
+		)
+		.whereNotIn('id', 
+			trx('found_actions')
+				.select('cooperative_id')
+		)
 		.del();
 }
 
 // Cooperative states
-export function listCooperativeStates(trx = knex) {
+export function listAllCooperativeStates(trx = knex) {
 	  return trx('cooperative_states as cs')
 		.select({
 			cooperativeId: 'cs.cooperative_id',
@@ -109,8 +130,8 @@ export function listCooperativeStates(trx = knex) {
 		.groupBy('cs.cooperative_id', 'cs.is_open', 'cs.capacity');
 }
 
-export function lockCooperativeState({ cooperativeId, 
-									   trx = knex }) {
+export function findCooperativeStateForUpdate({ cooperativeId, 
+												trx = knex }) {
 	return trx('cooperative_states')
 		.select({ 
 			isOpen: 'is_open',
@@ -147,8 +168,8 @@ export function listAllLeaveActions(trx = knex) {
 		.select({ memberId: 'member_id' });
 }
 
-export function deleteAllLeaveActions(trx = knex) {
-	return trx('leave_actions').del();
+export function truncateLeaveActions(trx = knex) {
+	return trx('leave_actions').truncate();
 }
 
 export function hasLeaveAction({ memberId, 
@@ -159,18 +180,19 @@ export function hasLeaveAction({ memberId,
 		.first();
 }
 
+export function insertLeaveAction({ memberId,
+								    trx = knex }) {
+	return trx('leave_actions')
+		.insert({
+			member_id: memberId
+		});
+}
+
 export function deleteLeaveAction({ memberId, 
 									trx = knex }) {
 	return trx('leave_actions')
 		.where({ member_id: memberId })
 		.del();
-}
-
-export function insertLeaveAction({ memberId,
-								    trx = knex }) {
-	return trx('leave_actions').insert({
-			member_id: memberId
-		});
 }
 
 // Invite actions
@@ -184,8 +206,8 @@ export function listAllInviteActions(trx = knex) {
 		.orderBy('cooperativeId');
 }
 
-export function deleteAllInviteActions(trx = knex) {
-	return trx('invite_actions').del();
+export function truncateInviteActions(trx = knex) {
+	return trx('invite_actions').truncate();
 }
 
 export function findInviteActions({ inviterId, 
@@ -204,22 +226,23 @@ export function findInviteActions({ inviterId,
 		.orderBy('inviteeFirstName');
 }
 
-export function deleteInviteActions({ inviterId, 
-									  trx = knex }) {
-	return trx('invite_actions')
-		.where({ inviter_id: inviterId })
-		.del();
-}
-
 export function insertInviteActions({ inviterId,
 									  inviteActions,
 									  trx = knex }) {
-	return trx('invite_actions').insert(
+	return trx('invite_actions')
+		.insert(
 			inviteActions.map(inviteAction => ({
 				inviter_id: inviterId,
 				invitee_id: inviteAction.inviteeId
 			}))
 		);
+}
+
+export function deleteInviteActions({ inviterId, 
+									  trx = knex }) {
+	return trx('invite_actions')
+		.where({ inviter_id: inviterId })
+		.del();
 }
 
 // Join actions
@@ -239,8 +262,8 @@ export function listAllRandomJoinActions(trx = knex) {
 		.where({ cooperative_id: null });
 }
 
-export function deleteAllJoinActions(trx = knex) {
-	return trx('join_actions').del();
+export function truncateJoinActions(trx = knex) {
+	return trx('join_actions').truncate();
 }
 
 export function findJoinAction({ applicantId, 
@@ -255,13 +278,6 @@ export function findJoinAction({ applicantId,
 		.first();
 }
 
-export function deleteJoinAction({ applicantId, 
-								   trx = knex }) {
-	return trx('join_actions')
-		.where({ applicant_id: applicantId })
-		.del();
-}
-
 export function insertJoinAction({ applicantId,
 								   joinAction,
 								   trx = knex }) {
@@ -269,6 +285,13 @@ export function insertJoinAction({ applicantId,
 			applicant_id: applicantId,
 			cooperative_id: joinAction.cooperativeId
 		});
+}
+
+export function deleteJoinAction({ applicantId, 
+								   trx = knex }) {
+	return trx('join_actions')
+		.where({ applicant_id: applicantId })
+		.del();
 }
 
 // Found actions
@@ -282,8 +305,8 @@ export function listAllFoundActions(trx = knex) {
 		});
 }
 
-export function deleteAllFoundActions(trx = knex) {
-	return trx('found_actions').del();
+export function truncateFoundActions(trx = knex) {
+	return trx('found_actions').truncate();
 }
 
 export function findFoundAction({ founderId, 
@@ -300,13 +323,6 @@ export function findFoundAction({ founderId,
 		.first();
 }
 
-export function deleteFoundAction({ founderId, 
-									trx = knex }) {
-	return trx('found_actions')
-		.where({ founder_id: founderId })
-		.del();
-}
-
 export function insertFoundAction({ founderId,
 									foundAction,
 									trx = knex }) {
@@ -318,12 +334,20 @@ export function insertFoundAction({ founderId,
 		});
 }
 
-// Memberships
-export function deleteMembership({ memberId, 
-								   trx = knex }) {
-	return trx('memberships')
-		.where({ member_id: memberId })
+export function deleteFoundAction({ founderId, 
+									trx = knex }) {
+	return trx('found_actions')
+		.where({ founder_id: founderId })
 		.del();
+}
+
+// Memberships
+export function countMemberships({ cooperativeId, 
+								   trx = knex }) {
+  return trx('memberships')
+		.where({ cooperative_id: cooperativeId })
+		.count({ nMembers: 'member_id' })
+		.first();
 }
 
 export function insertMembership({ memberId,
@@ -335,10 +359,9 @@ export function insertMembership({ memberId,
 		});
 }
 
-export function countMemberships({ cooperativeId, 
+export function deleteMembership({ memberId, 
 								   trx = knex }) {
-  return trx('memberships')
-		.where({ cooperative_id: cooperativeId })
-		.count({ nMembers: 'member_id' })
-		.first();
+	return trx('memberships')
+		.where({ member_id: memberId })
+		.del();
 }

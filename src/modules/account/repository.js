@@ -66,8 +66,8 @@ export function updatePassword({ userId,
 }
 
 // Invitations
-export function lockInvitation({ invitationToken,
-								 trx }) {
+export function findInvitationForUpdate({ invitationToken,
+										  trx }) {
 	return trx('invitations')
         .select({
 			id: 'id',
@@ -83,17 +83,17 @@ export function updateInvitation({ invitationId,
 								   usedAt,
 								   releasedAt,
 								   trx = knex }) {
-	const update = { status };
+	const updates = { status };
 	
 	if (usedAt !== undefined)
-		update.used_at = usedAt;
+		updates.used_at = usedAt;
 
 	if (releasedAt !== undefined)
-		update.released_at = releasedAt;
+		updates.released_at = releasedAt;
 
 	return trx('invitations')
 		.where({ id: invitationId })
-		.update(update);
+		.update(updates);
 }
 
 //Turns
@@ -101,12 +101,10 @@ export function insertTurns({ userId,
 							  trx = knex }) {
 	return trx('worlds')
 		.select('id')
-		.then((worlds) => {
-			return trx('turns').insert(
-				worlds.map((world) => ({
-					user_id: userId,
-					world_id: world.id
-				}))
-			);
-		});
+		.then((worlds) => trx('turns').insert(
+			worlds.map((world) => ({
+				user_id: userId,
+				world_id: world.id
+			}))
+		));
 }

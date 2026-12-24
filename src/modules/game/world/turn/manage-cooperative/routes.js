@@ -21,7 +21,8 @@ import {
 } from './validation.js';
 
 import { 
-	showManageCooperative,
+	show,
+	handleSuspendReservations,
 	handleReserveCooperativeName,
 	handleCancelCooperativeReservation,
 	handleGetCooperative,
@@ -32,12 +33,20 @@ import {
 
 const router = express.Router();
 
-// Manage cooperative
+// Show
 router.get('/',
 	requireLogin,
 	requireWorldEntered,
 	requireCanPlayTurn,
-	showManageCooperative
+	show
+);
+
+// Suspend reservations
+router.post('/suspend-reservations',
+	requireLogin,
+	requireWorldEntered,
+	requireCanPlayTurn,
+	handleSuspendReservations
 );
 
 // Reserve cooperative name

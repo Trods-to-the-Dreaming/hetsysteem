@@ -1,24 +1,25 @@
 // Utils
 import knex from '#utils/db.js';
-import { BadRequestError } from '#utils/errors.js';
+import { 
+	BadRequestError,
+	BusinessError
+} from '#utils/errors.js';
 
 // Game
-import { 
-	GAME_ERROR,
-	GameError 
-} from '#modules/game/error.js';
-import { lockTurn } from '#modules/game/world/turn/repository.js';
+import { GAME_ERROR } from '#modules/game/error.js';
+import { findTurnForUpdate } from '#modules/game/world/turn/repository.js';
 
 // Create character
 import {
-	lockWorld,
+	findWorldForUpdate,
 	findCharacter,
 	countCharacters,
 	insertCharacter,
 	updateCharacter,
 	insertCharacterState,
+	
 	listAllCreateCharacterActions,
-	deleteAllCreateCharacterActions,
+	truncateCreateCharacterActions,
 	findCreateCharacterAction,
 	upsertCreateCharacterAction
 } from './repository.js';
@@ -83,14 +84,13 @@ export async function saveActions({ characterId,
 export async function processActions(trx) {
 	const actions = await listAllCreateCharacterActions(trx);
 	
-	for (const action of actions) {
-		const {
+	for (const {
 			characterId,
 			jobPreference1Id,
 			jobPreference2Id,
 			jobPreference3Id,
 			recreationPreferenceId
-		} = action;
+		} of actions) {
 
 		await insertCharacterState({
 			characterId,
@@ -102,7 +102,7 @@ export async function processActions(trx) {
 		});
 	}
 	
-	await deleteAllCreateCharacterActions(trx);
+	await truncateCreateCharacterActions(trx);
 }
 
 // Reserve character name
@@ -111,7 +111,7 @@ export async function reserveCharacterName({ userId,
 											 firstName,
 											 lastName }) {
 	return knex.transaction(async (trx) => {
-		await lockTurn({
+		await findTurnForUpdate({
             userId,
             worldId,
             trx
@@ -137,7 +137,7 @@ export async function reserveCharacterName({ userId,
 				};
 			}
 			
-			const world = await lockWorld({
+			const world = await findWorldForUpdate({
 				worldId,
 				trx
 			});
@@ -148,7 +148,7 @@ export async function reserveCharacterName({ userId,
 			}); // count returns a string --> cast to integer
 			
 			if (Number(nCharacters) >= world.maxCharacters) 
-				throw new GameError(GAME_ERROR.NO_NEW_CHARACTERS);
+				throw new BusinessError(GAME_ERROR.NO_NEW_CHARACTERS);
 			
 			await insertCharacter({
 				userId,
@@ -164,7 +164,7 @@ export async function reserveCharacterName({ userId,
 			};
 		} catch (err) {
 			if (err.code === 'ER_DUP_ENTRY')
-				throw new GameError(GAME_ERROR.CHARACTER_NAME_TAKEN);
+				throw new BusinessError(GAME_ERROR.CHARACTER_NAME_TAKEN);
 			
 			throw err;
 		}
